@@ -1,0 +1,108 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{ADSL OPT: Bidirectional Edge-Gated Graph Attention and Privacy-Aware Cross-Bank Coordination for Money Mule Detection}
+
+\author{
+\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+Paper Under Review}
+}
+
+\maketitle
+
+\begin{abstract}
+Detecting money mule accounts across fragmented banking silos is challenging due to rapid cross-institution fund layering, severe class imbalance, and temporal concept shift. We present \textbf{ADSL OPT} (Autonomous Defense Security Layer -- Optimized), a multi-bank detection and forensic investigation framework combining a Bidirectional Edge-Gated Graph Attention Network (\texttt{BiDirGatedEdgeGATv2}) with a privacy-aware cross-bank risk coordinator, a reinforcement-learning (RL) graph investigation engine, and a targeted amount-level lien layer. Under a strict chronological evaluation protocol (`55\%/70\%/85\%/100\%` rolling splits) with training-only normalization, validation-only $F_{1.5}$ threshold calibration, and 5 simulator data seeds $\times$ 3 model seeds (15 runs per model), \textbf{ADSL OPT} achieves a MULE PR-AUC of $0.9466 \pm 0.0300$, ROC-AUC of $0.9968 \pm 0.0013$, and MULE Recall of $0.9436 \pm 0.0651$ (Macro F1 $0.8003 \pm 0.0179$), significantly outperforming the original ADSL GATv2 baseline ($+0.2372$ PR-AUC, $p = 1.68\times 10^{-6}$; $+0.1649$ Macro F1, $p = 5.01\times 10^{-7}$). On a feature-masking label-circularity stress test (A3-C), ADSL OPT retains $0.8614$ MULE F1, outperforming both EdgeGATv2 and XGBoost. We further audit the RL investigation policy on held-out test trajectories ($0.9234$ escalation F1 at $1.22$ mean hops vs.\ $0.5537$ at $3.00$ hops for static 3-hop traversal), evaluate controlled-lien simulation trade-offs, and benchmark generalization on the public Elliptic Bitcoin dataset (PR-AUC $0.4507 \pm 0.0321$, ROC-AUC $0.8340 \pm 0.0319$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Money Mule Detection, Graph Attention Networks, Cross-Bank Coordination, Reinforcement Learning, Anti-Money Laundering.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Money mule networks launder illicit proceeds through rapid multi-hop chains, fan-in/fan-out splitting, and circular flows across multiple financial institutions. Because each bank observes only its own ledger, cross-bank layering patterns remain fragmented. While Graph Neural Networks (GNNs) such as GCN~\cite{kipf2017gcn}, GraphSAGE~\cite{hamilton2017graphsage}, GAT~\cite{velickovic2018gat}, and GATv2~\cite{brody2022gatv2} model relational structure, standard node-only GNNs ignore edge-level temporal dynamics (e.g., short dwell times and rapid forwarding) and suffer from over-smoothing and class imbalance.
+
+Existing AML and fraud frameworks address parts of this pipeline: CaT-GNN~\cite{duan2024catgnn} applies causal invariant learning to temporal fraud graphs, FraudGNN-RL~\cite{cui2025fraudgnnrl} pairs dynamic GNNs with DQN-based threshold adaptation and federated training, and Q-Cowrie~\cite{naseri2026qcowrie} uses MDP-based RL for adaptive deception. However, few works evaluate end-to-end multi-bank graph detection under strict chronological isolation with multi-seed data generation, label-circularity stress testing, RL train/test trajectory auditing, and public-dataset generalization.
+
+We make the following contributions:
+\begin{enumerate}
+    \item \textbf{ADSL OPT Architecture (\texttt{BiDirGatedEdgeGATv2}):} A bidirectional edge-gated GATv2 model with incoming/outgoing message passing, edge-attribute projections, multi-scale Jumping Knowledge~\cite{xu2018jknet} fusion, incident edge-feature pooling, and focal-loss~\cite{lin2017focal} optimization.
+    \item \textbf{Strict C4-C Multi-Seed Evaluation:} A unified, zero-leakage benchmark across 11 models and 5 simulator data seeds $\times$ 3 model seeds, including 95\% bootstrap confidence intervals, paired significance tests, threshold-free PR curves, and an A3-C label-circularity check.
+    \item \textbf{End-to-End Pipeline Audits:} Strict train/test auditing of the RL graph investigation engine, coordinator synergy ablations, controlled-lien simulation metrics, and a documented privacy threat model.
+    \item \textbf{Public Benchmark Generalization:} Temporal-split evaluation on the public Elliptic Bitcoin dataset~\cite{weber2019elliptic}.
+\end{enumerate}
+
+\section{System Architecture and Methodology}
+\subsection{Multi-Bank Simulation Environment}
+The ADSL testbed models three independent banking institutions (referred to as Bank A, Bank B, and Bank C; implemented with PostgreSQL schemas \texttt{SBI}, \texttt{AXIS}, and \texttt{IOB} in the reference simulator). Each account is represented by 22 node features (transaction counts, degree centrality, fan-in/fan-out scores, short-dwell counts, cross-bank counts, amount statistics, burst flags, and cycle indicators) and each directed edge by 10 edge features (amount, log-amount, velocity, normalized dwell time, cross-bank flag, channel, and rapid-forwarding indicators).
+
+\subsection{Dataset Audit and Chronological C4-C Protocol}
+To prevent temporal data leakage, we construct rolling cumulative feature graphs at `55%` (train), `70%` (validation), and `85%` (test) of the chronological transaction stream, with outcome labels derived from subsequent cumulative windows (`70%`, `85%`, `100%`). Feature normalization parameters are fitted exclusively on the training graph and frozen for validation and test splits. Table~\ref{tab:dataset_audit} reports the exact split statistics for both the live database graph ($2{,}997$ nodes, $16{,}266$ directed edges, $19{,}669$ transactions, $71.71\%$ cross-bank edge share) and the 5-seed synthetic benchmark ($1{,}800$ nodes per seed, $47.3\%$--$47.8\%$ cross-bank edge share). Notably, the live DB exhibits a pronounced class-prior shift (`NORMAL` drops from $36.83\%$ in train to $26.40\%$ in val and $15.05\%$ in test).
+
+\input{tables/table_dataset_audit.tex}
+
+\subsection{ADSL OPT (\texttt{BiDirGatedEdgeGATv2})}
+Standard GATv2~\cite{brody2022gatv2} computes dynamic attention over outgoing or undirected neighborhoods. In money-mule graphs, incoming collector edges (fan-in) and outgoing dispersion edges (fan-out) carry asymmetric forensic signals. \textbf{ADSL OPT} augments a 3-layer edge-aware GATv2 backbone (`hidden_dim=64`, heads `4,2,1`) with: (i) \textbf{Bidirectional Attention}, running parallel forward ($u \to v$) and reverse ($v \to u$) edge-conditioned GATv2 layers fused via a learnable linear gate; (ii) \textbf{Edge-Attribute Projection}, embedding the 10-D edge features into 16-D vectors; (iii) \textbf{Incident Edge Pooling}, mean-pooling incoming and outgoing edge embeddings per node; and (iv) \textbf{Jumping Knowledge Concatenation}~\cite{xu2018jknet} across layers, trained with class-balanced focal loss ($\gamma = 1.0$, smoothing power $0.35$) and CosineAnnealingLR. For every model, the MULE decision threshold $\theta$ is selected exclusively on the validation split by maximizing $F_{1.5}$.
+
+\section{Experimental Results}
+\subsection{Strict C4-C Multi-Model Benchmark}
+Table~\ref{tab:main_benchmark} presents the 5 data seed $\times$ 3 model seed results (15 runs per supervised model, 5 runs for deterministic unsupervised detectors). Legacy non-temporal V1 results (`F1 = 0.699`) are excluded from this comparison because they mixed future-window features.
+
+\input{tables/table_main_benchmark.tex}
+
+\textbf{ADSL OPT} achieves the highest overall PR-AUC among all GNNs ($0.9466 \pm 0.0300$, 95\% pooled bootstrap CI $[0.9015, 0.9420]$) and ROC-AUC ($0.9968 \pm 0.0013$, 95\% CI $[0.9948, 0.9967]$), with $0.9436 \pm 0.0651$ MULE Recall and $0.8717 \pm 0.0236$ MULE F1. Paired two-sided tests across the 15 runs confirm highly significant improvements over \textbf{Original ADSL (GATv2)}: $+0.2372$ PR-AUC ($t=7.86, p=1.68\times 10^{-6}$), $+0.1649$ Macro F1 ($t=8.71, p=5.01\times 10^{-7}$), and $+0.1096$ MULE F1 ($t=4.56, p=4.45\times 10^{-4}$). Against \textbf{GraphSAGE}, ADSL OPT improves Macro F1 ($+0.0126$, $t=3.33, p=0.0049$). Honesty check: when 40 split-local incident edge aggregations are appended to tabular trees (\texttt{XGBoost Node+Edge}), XGBoost achieves slightly higher Macro F1 ($0.8118$ vs.\ $0.8003$, $p=0.0019$) and MULE F1 ($0.8861$ vs.\ $0.8717$, $p=0.034$), while \texttt{XGBoost (Node+Heur.)} reaches $0.9550$ PR-AUC. However, Table~\ref{tab:operating_points} and Fig.~\ref{fig:pr_curves} show that ADSL OPT achieves the highest Recall@Precision=0.70 ($1.000$) and Recall@Precision=0.80 ($0.985$) across all 11 models, making it particularly suited for high-recall compliance screening.
+
+\input{tables/table_operating_points.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/pr_curves.png}
+\caption{Threshold-free Precision-Recall curves pooled across 5 data seeds $\times$ 3 model seeds.}
+\label{fig:pr_curves}
+\end{figure}
+
+Across the 15 runs ($123$ pooled transition-cohort MULE instances), ADSL OPT detects $95$ true positives with $11$ false positives (Transition MULE Precision $0.868 \pm 0.183$, Recall $0.783 \pm 0.240$), whereas single-seed `1.000` precision readings reflect small transition sample counts (`4`--`14` MULEs per split).
+
+\subsection{Label Circularity Stress Test (A3-C)}
+Because \texttt{generate\_labels()} derives heuristic ground-truth labels from graph topology rules (e.g., `in_deg >= 9 & out_deg >= 12 & short_dwell >= 1`, cycles, and splitting), we execute the A3-C stress test removing all 13 node features directly referenced by \texttt{generate\_labels()} (`total_tx_count`, `sent_count`, `received_count`, `unique_sender_count`, `unique_recipient_count`, `fan_in_score`, `fan_out_score`, `short_dwell_count`, `amount_split_flag`, `degree_centrality`, `in_degree`, `out_degree`, `has_cycle`) with mask-aware LayerNorm. As shown in Table~\ref{tab:circularity}, ADSL OPT retains $0.7699$ Macro F1 and $0.8614$ MULE F1 (PR-AUC $0.8899$), outperforming both EdgeGATv2 ($0.6315$ Macro F1) and XGBoost Node ($0.6824$ Macro F1, $0.8165$ MULE F1). This confirms that bidirectional message passing and edge attributes capture structural laundering patterns beyond direct degree memorization, though rule-derived synthetic labels remain a limitation.
+
+\input{tables/table_circularity.tex}
+
+\subsection{Systematic Ablation Study}
+Table~\ref{tab:ablations} evaluates architectural and coordinator ablations across 5 data seeds $\times$ 3 model seeds. Removing dynamic attention (replacing with GCN) degrades Macro F1 by $-0.2491$ ($0.8567 \to 0.6076$) and PR-AUC by $-0.2156$ ($0.9934 \to 0.7778$). Removing edge pooling or edge attributes reduces transition-cohort Macro F1 from $0.6092$ to $0.5437$ and $0.5571$, respectively, while removing bidirectional attention slightly increases transition Macro F1 ($0.6146$) at the cost of lower overall MULE F1 ($0.9664$ vs.\ $0.9732$). At the cross-bank coordinator level, sharing risk across banks improves edge-level ROC-AUC from $0.9096$ to $0.9985$ (PR-AUC $0.8869 \to 0.9957$); the non-linear synergy multiplier produces identical ranking AUC to linear averaging because the simulated threshold scores saturate at $0.50$.
+
+\input{tables/table_ablations.tex}
+
+\section{RL Investigation, Lien Simulation, and Privacy Model}
+\subsection{RL Graph Investigation Engine Audit}
+Code inspection of \texttt{rl\_investigation\_engine.py} reveals that while the module initializes a tabular Q-table ($\alpha=0.1$, $\gamma=0.95$) over an 8-D normalized state vector (network risk, max mule probability, suspicious node count, hops analyzed, graph density, recent suspicious count, lien status, cost penalty) discretized into `R{0..4}_H{0..4}_E{0..2}` and 6 discrete actions (`EXPAND_GRAPH`, `ANALYSE_NEIGHBOURS`, `CONTINUE_INVESTIGATION`, `STOP_INVESTIGATION`, `STOP_GENUINE_RECIPIENT`, `ESCALATE`), the deployed method executes deterministic heuristic rules without online Q-updates. To evaluate genuine RL generalization, we trained tabular Q-learning strictly on train-split trajectories ($400$ episodes, $\epsilon: 1.0 \to 0.05$, $+12.0$ true escalation, $-10.0$ false escalation, $+15.0$ genuine boundary stop, $-1.5$ per hop) and evaluated on held-out test-split trajectories (Table~\ref{tab:rl_audit}). Tabular Q-learning achieves $0.9234$ escalation F1 and $0.0027$ innocent false-freeze rate using $1.22$ mean hops, compared to $0.5537$ F1 and $0.0537$ false-freeze rate for Static 3-Hop ($3.00$ hops). The deployed heuristic reaches $1.000$ in simulation only because `is_genuine_recipient` is oracle-provided by the simulator's KYC check.
+
+\input{tables/table_rl_audit.tex}
+
+\subsection{Controlled Lien Simulation}
+Evaluating \texttt{ControlledFundsLienLayer} on held-out test-split transactions across 5 data seeds at the operating point yields $85.97\% \pm 1.20\%$ mule transaction volume protected, $3.53\% \pm 0.25\%$ innocent volume locked, and a $3.57\% \pm 0.26\%$ false-lien rate. Under the simulator's clearance model, targeted amount-level liens reduce innocent lock duration from $24.0$~h (full account freeze) to $2.0$~h. We emphasize that these lien recovery and lock-duration figures are simulation-derived rather than measured in live banking operations.
+
+\subsection{Privacy Threat Model}
+The cross-bank coordinator exchanges only \texttt{BankRiskShareResponse} payloads containing transaction ID, bank name, side, masked account ID, local risk score, risk level, and up to three top text indicators---zero customer PII, balances, or raw ledger rows are transmitted. However, inspection of \texttt{mask\_account\_id()} shows it currently applies suffix masking (\texttt{BANK-***123}) rather than a cryptographic keyed hash. Moreover, risk scores and indicator strings do not carry a formal Differential Privacy ($\epsilon, \delta$)-DP guarantee. Consequently, we characterize the coordinator as \emph{privacy-aware} (data-minimized) rather than formally private, and recommend keyed HMAC-SHA256 account tokens with bilateral secret rotation for production deployment.
+
+\section{Public Benchmark Generalization (Elliptic)}
+To test generalization beyond our simulator, we evaluate on the public Elliptic Bitcoin dataset~\cite{weber2019elliptic} ($203{,}769$ nodes, $234{,}355$ edges, $165$ node features) using a strict temporal split: train steps $1$--$34$ ($29{,}894$ labeled, $3{,}462$ illicit), validation steps $35$--$41$ ($7{,}829$ labeled, $675$ illicit), and test steps $42$--$49$ ($8{,}841$ labeled, $408$ illicit). Because Elliptic edges carry no edge attributes, \texttt{BiDirGatedEdgeGATv2} receives unit 1-D edge vectors. Table~\ref{tab:elliptic} shows that ADSL OPT substantially outperforms Original ADSL GATv2 ($+0.2357$ PR-AUC, $+0.0413$ ROC-AUC, $+0.1688$ Illicit F1) and GraphSAGE ($+0.0308$ PR-AUC, $+0.0606$ ROC-AUC). Consistent with Weber et al.~\cite{weber2019elliptic}, XGBoost remains strongest on Elliptic ($0.5578$ PR-AUC) because its 165 node features already pre-encode 1-hop neighborhood aggregations and edges lack transaction attributes.
+
+\input{tables/table_elliptic.tex}
+
+\section{Limitations and Conclusion}
+Key limitations include: (i) synthetic simulator labels rely on topological heuristics (partially mitigated by our A3-C stress test), (ii) lien and RL boundary metrics reflect simulated environments, and (iii) cross-bank sharing provides data minimization without formal DP. Future work will integrate the IBM AMLworld~\cite{altman2023amlworld} multi-bank benchmark and HMAC-SHA256 cryptographic linkage. Overall, ADSL OPT demonstrates strong, statistically validated recall and PR-AUC gains over prior GNN baselines under strict temporal evaluation.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

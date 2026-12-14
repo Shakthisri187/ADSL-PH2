@@ -1,0 +1,1432 @@
+{
+  "meta": {
+    "command": "python -m novelty.scripts.phase4_discovery --data-seeds 101 202 303 404 505 --model-seed 42",
+    "data_seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "model_seed": 42,
+    "kmeans_k": 6,
+    "total_seconds": 90.46
+  },
+  "aggregate": {
+    "hdbscan_nmi_mean": 0.3292,
+    "hdbscan_nmi_std": 0.0805,
+    "hdbscan_ari_mean": 0.1438,
+    "kmeans_nmi_mean": 0.3095,
+    "kmeans_nmi_std": 0.0456,
+    "kmeans_ari_mean": 0.136
+  },
+  "per_seed": [
+    {
+      "data_seed": 101,
+      "model_seed": 42,
+      "n_flagged": 113,
+      "hdbscan": {
+        "n_flagged": 113,
+        "n_clusters": 5,
+        "noise_count": 32,
+        "nmi": 0.4138,
+        "ari": 0.2199,
+        "clusters": [
+          {
+            "cluster_id": -1,
+            "size": 32,
+            "avg_degree": 19.84,
+            "avg_fan_in": 11.56,
+            "avg_fan_out": 8.28,
+            "avg_dwell_s": 288262.0,
+            "cross_bank_ratio": 0.589,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.281,
+            "top_groups": "heldout:DORMANT_BURST(9), normal:ORDINARY(7), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "known:CIRCULAR_FLOW": 1,
+              "normal:ORDINARY": 7,
+              "lookalike:FAMILY": 2,
+              "heldout:DORMANT_BURST": 9,
+              "known:MULTI_HOP_CHAIN": 2,
+              "known:RAPID_FORWARDING": 2,
+              "heldout:SCATTER_GATHER": 1,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "lookalike:SHOP": 1,
+              "heldout:PEEL_CHAIN": 3,
+              "known:FAN_OUT": 2
+            }
+          },
+          {
+            "cluster_id": 0,
+            "size": 8,
+            "avg_degree": 10.62,
+            "avg_fan_in": 3.25,
+            "avg_fan_out": 7.38,
+            "avg_dwell_s": 324511.3,
+            "cross_bank_ratio": 0.608,
+            "dominant_group": "known:MULTI_HOP_CHAIN",
+            "purity": 0.375,
+            "top_groups": "known:MULTI_HOP_CHAIN(3), heldout:DORMANT_BURST(2), lookalike:FAMILY(1)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 3,
+              "heldout:DORMANT_BURST": 2,
+              "lookalike:FAMILY": 1,
+              "heldout:PEEL_CHAIN": 1,
+              "normal:ORDINARY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 19,
+            "avg_degree": 10.16,
+            "avg_fan_in": 3.79,
+            "avg_fan_out": 6.37,
+            "avg_dwell_s": 450730.6,
+            "cross_bank_ratio": 0.394,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.421,
+            "top_groups": "normal:ORDINARY(8), heldout:DORMANT_BURST(5), known:DIAMOND_SPLIT_MERGE(3)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "normal:ORDINARY": 8,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "heldout:DORMANT_BURST": 5,
+              "heldout:PEEL_CHAIN": 1,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 37,
+            "avg_degree": 90.81,
+            "avg_fan_in": 66.76,
+            "avg_fan_out": 24.05,
+            "avg_dwell_s": 118005.8,
+            "cross_bank_ratio": 0.641,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.568,
+            "top_groups": "normal:ORDINARY(21), lookalike:PAYROLL(5), known:RAPID_FORWARDING(2)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "normal:ORDINARY": 21,
+              "lookalike:PAYROLL": 5,
+              "known:RAPID_FORWARDING": 2,
+              "heldout:SCATTER_GATHER": 2,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:PEEL_CHAIN": 2,
+              "known:FAN_IN": 1,
+              "known:FAN_OUT": 2
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 8,
+            "avg_degree": 306.25,
+            "avg_fan_in": 288.0,
+            "avg_fan_out": 18.25,
+            "avg_dwell_s": 17155.2,
+            "cross_bank_ratio": 0.635,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.875,
+            "top_groups": "lookalike:SHOP(7), heldout:PEEL_CHAIN(1)",
+            "counts": {
+              "lookalike:SHOP": 7,
+              "heldout:PEEL_CHAIN": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 9,
+            "avg_degree": 157.78,
+            "avg_fan_in": 142.33,
+            "avg_fan_out": 15.44,
+            "avg_dwell_s": 200258.5,
+            "cross_bank_ratio": 0.56,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.444,
+            "top_groups": "lookalike:SHOP(4), known:MULTI_HOP_CHAIN(1), known:MULE_DISPERSION_AND_SINK(1)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "lookalike:SHOP": 4,
+              "known:FAN_IN": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "normal:ORDINARY": 1
+            }
+          }
+        ]
+      },
+      "kmeans": {
+        "n_flagged": 113,
+        "n_clusters": 6,
+        "noise_count": 0,
+        "nmi": 0.3134,
+        "ari": 0.1479,
+        "clusters": [
+          {
+            "cluster_id": 0,
+            "size": 6,
+            "avg_degree": 7.67,
+            "avg_fan_in": 2.83,
+            "avg_fan_out": 4.83,
+            "avg_dwell_s": 174188.1,
+            "cross_bank_ratio": 0.567,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.5,
+            "top_groups": "heldout:DORMANT_BURST(3), normal:ORDINARY(3)",
+            "counts": {
+              "heldout:DORMANT_BURST": 3,
+              "normal:ORDINARY": 3
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 41,
+            "avg_degree": 83.24,
+            "avg_fan_in": 60.78,
+            "avg_fan_out": 22.46,
+            "avg_dwell_s": 147691.8,
+            "cross_bank_ratio": 0.636,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.537,
+            "top_groups": "normal:ORDINARY(22), lookalike:PAYROLL(5), known:RAPID_FORWARDING(3)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:CIRCULAR_FLOW": 2,
+              "normal:ORDINARY": 22,
+              "lookalike:PAYROLL": 5,
+              "known:RAPID_FORWARDING": 3,
+              "lookalike:FAMILY": 1,
+              "heldout:SCATTER_GATHER": 2,
+              "heldout:PEEL_CHAIN": 2,
+              "known:FAN_IN": 1,
+              "known:FAN_OUT": 2
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 20,
+            "avg_degree": 10.05,
+            "avg_fan_in": 3.7,
+            "avg_fan_out": 6.35,
+            "avg_dwell_s": 456999.2,
+            "cross_bank_ratio": 0.41,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.4,
+            "top_groups": "normal:ORDINARY(8), heldout:DORMANT_BURST(6), known:DIAMOND_SPLIT_MERGE(3)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "normal:ORDINARY": 8,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "heldout:DORMANT_BURST": 6,
+              "heldout:PEEL_CHAIN": 1,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 5,
+            "avg_degree": 6.6,
+            "avg_fan_in": 3.2,
+            "avg_fan_out": 3.4,
+            "avg_dwell_s": 218063.8,
+            "cross_bank_ratio": 0.641,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.6,
+            "top_groups": "heldout:DORMANT_BURST(3), heldout:SCATTER_GATHER(1), heldout:PEEL_CHAIN(1)",
+            "counts": {
+              "heldout:DORMANT_BURST": 3,
+              "heldout:SCATTER_GATHER": 1,
+              "heldout:PEEL_CHAIN": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 30,
+            "avg_degree": 143.93,
+            "avg_fan_in": 129.27,
+            "avg_fan_out": 14.67,
+            "avg_dwell_s": 192991.6,
+            "cross_bank_ratio": 0.582,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.4,
+            "top_groups": "lookalike:SHOP(12), known:MULTI_HOP_CHAIN(3), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 3,
+              "lookalike:SHOP": 12,
+              "heldout:PEEL_CHAIN": 3,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:FAN_IN": 1,
+              "known:FAN_OUT": 2,
+              "known:CIRCULAR_FLOW": 1,
+              "lookalike:FAMILY": 1,
+              "normal:ORDINARY": 3,
+              "heldout:DORMANT_BURST": 1
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 11,
+            "avg_degree": 12.0,
+            "avg_fan_in": 4.18,
+            "avg_fan_out": 7.82,
+            "avg_dwell_s": 318126.9,
+            "cross_bank_ratio": 0.612,
+            "dominant_group": "known:MULTI_HOP_CHAIN",
+            "purity": 0.273,
+            "top_groups": "known:MULTI_HOP_CHAIN(3), heldout:DORMANT_BURST(3), normal:ORDINARY(2)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 3,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:DORMANT_BURST": 3,
+              "lookalike:FAMILY": 1,
+              "heldout:PEEL_CHAIN": 1,
+              "normal:ORDINARY": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data_seed": 202,
+      "model_seed": 42,
+      "n_flagged": 140,
+      "hdbscan": {
+        "n_flagged": 140,
+        "n_clusters": 6,
+        "noise_count": 46,
+        "nmi": 0.2446,
+        "ari": 0.0913,
+        "clusters": [
+          {
+            "cluster_id": -1,
+            "size": 46,
+            "avg_degree": 34.04,
+            "avg_fan_in": 25.07,
+            "avg_fan_out": 8.98,
+            "avg_dwell_s": 234312.0,
+            "cross_bank_ratio": 0.557,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.391,
+            "top_groups": "normal:ORDINARY(18), known:MULTI_HOP_CHAIN(5), heldout:DORMANT_BURST(5)",
+            "counts": {
+              "normal:ORDINARY": 18,
+              "known:MULTI_HOP_CHAIN": 5,
+              "known:DIAMOND_SPLIT_MERGE": 4,
+              "lookalike:SHOP": 3,
+              "heldout:DORMANT_BURST": 5,
+              "heldout:PEEL_CHAIN": 3,
+              "heldout:SLOW_LAYERING": 1,
+              "known:RAPID_FORWARDING": 1,
+              "lookalike:FAMILY": 1,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:FAN_IN": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:SCATTER_GATHER": 1
+            }
+          },
+          {
+            "cluster_id": 0,
+            "size": 20,
+            "avg_degree": 11.0,
+            "avg_fan_in": 4.6,
+            "avg_fan_out": 6.4,
+            "avg_dwell_s": 311373.4,
+            "cross_bank_ratio": 0.458,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.35,
+            "top_groups": "normal:ORDINARY(7), heldout:DORMANT_BURST(4), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "known:RAPID_FORWARDING": 1,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "known:FAN_OUT": 1,
+              "heldout:DORMANT_BURST": 4,
+              "normal:ORDINARY": 7,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:PEEL_CHAIN": 3,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 5,
+            "avg_degree": 212.2,
+            "avg_fan_in": 197.2,
+            "avg_fan_out": 15.0,
+            "avg_dwell_s": 36696.0,
+            "cross_bank_ratio": 0.64,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.6,
+            "top_groups": "lookalike:SHOP(3), known:MULTI_HOP_CHAIN(1), known:FAN_OUT(1)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "lookalike:SHOP": 3,
+              "known:FAN_OUT": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 6,
+            "avg_degree": 13.67,
+            "avg_fan_in": 5.0,
+            "avg_fan_out": 8.67,
+            "avg_dwell_s": 278740.2,
+            "cross_bank_ratio": 0.41,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.833,
+            "top_groups": "normal:ORDINARY(5), lookalike:FAMILY(1)",
+            "counts": {
+              "lookalike:FAMILY": 1,
+              "normal:ORDINARY": 5
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 8,
+            "avg_degree": 9.5,
+            "avg_fan_in": 4.62,
+            "avg_fan_out": 4.88,
+            "avg_dwell_s": 440315.6,
+            "cross_bank_ratio": 0.525,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.25,
+            "top_groups": "normal:ORDINARY(2), heldout:DORMANT_BURST(2), known:DIAMOND_SPLIT_MERGE(1)",
+            "counts": {
+              "normal:ORDINARY": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:MULTI_HOP_CHAIN": 1,
+              "heldout:DORMANT_BURST": 2,
+              "heldout:PEEL_CHAIN": 1,
+              "known:RAPID_FORWARDING": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 41,
+            "avg_degree": 101.15,
+            "avg_fan_in": 78.44,
+            "avg_fan_out": 22.71,
+            "avg_dwell_s": 95959.5,
+            "cross_bank_ratio": 0.656,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.537,
+            "top_groups": "normal:ORDINARY(22), lookalike:PAYROLL(5), lookalike:SHOP(3)",
+            "counts": {
+              "normal:ORDINARY": 22,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:MULTI_HOP_CHAIN": 2,
+              "lookalike:PAYROLL": 5,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:SCATTER_GATHER": 1,
+              "lookalike:FAMILY": 1,
+              "known:CIRCULAR_FLOW": 2,
+              "heldout:PEEL_CHAIN": 1,
+              "lookalike:SHOP": 3,
+              "known:FAN_OUT": 2
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 14,
+            "avg_degree": 71.71,
+            "avg_fan_in": 62.0,
+            "avg_fan_out": 9.71,
+            "avg_dwell_s": 137825.3,
+            "cross_bank_ratio": 0.489,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.214,
+            "top_groups": "heldout:DORMANT_BURST(3), normal:ORDINARY(3), lookalike:SHOP(3)",
+            "counts": {
+              "heldout:DORMANT_BURST": 3,
+              "known:FAN_OUT": 2,
+              "heldout:PEEL_CHAIN": 2,
+              "normal:ORDINARY": 3,
+              "lookalike:SHOP": 3,
+              "lookalike:FAMILY": 1
+            }
+          }
+        ]
+      },
+      "kmeans": {
+        "n_flagged": 140,
+        "n_clusters": 6,
+        "noise_count": 0,
+        "nmi": 0.2717,
+        "ari": 0.1016,
+        "clusters": [
+          {
+            "cluster_id": 0,
+            "size": 24,
+            "avg_degree": 11.83,
+            "avg_fan_in": 4.88,
+            "avg_fan_out": 6.96,
+            "avg_dwell_s": 282870.7,
+            "cross_bank_ratio": 0.46,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.292,
+            "top_groups": "normal:ORDINARY(7), heldout:DORMANT_BURST(5), heldout:PEEL_CHAIN(5)",
+            "counts": {
+              "known:RAPID_FORWARDING": 1,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "known:FAN_OUT": 1,
+              "heldout:DORMANT_BURST": 5,
+              "normal:ORDINARY": 7,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:PEEL_CHAIN": 5,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 37,
+            "avg_degree": 98.95,
+            "avg_fan_in": 75.27,
+            "avg_fan_out": 23.68,
+            "avg_dwell_s": 119525.2,
+            "cross_bank_ratio": 0.646,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.595,
+            "top_groups": "normal:ORDINARY(22), lookalike:PAYROLL(5), known:MULE_DISPERSION_AND_SINK(2)",
+            "counts": {
+              "normal:ORDINARY": 22,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:MULTI_HOP_CHAIN": 1,
+              "lookalike:PAYROLL": 5,
+              "heldout:SCATTER_GATHER": 1,
+              "lookalike:FAMILY": 1,
+              "known:CIRCULAR_FLOW": 2,
+              "lookalike:SHOP": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:FAN_OUT": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 23,
+            "avg_degree": 10.0,
+            "avg_fan_in": 4.13,
+            "avg_fan_out": 5.87,
+            "avg_dwell_s": 191484.4,
+            "cross_bank_ratio": 0.489,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.478,
+            "top_groups": "normal:ORDINARY(11), heldout:DORMANT_BURST(5), known:MULTI_HOP_CHAIN(2)",
+            "counts": {
+              "normal:ORDINARY": 11,
+              "known:MULTI_HOP_CHAIN": 2,
+              "heldout:DORMANT_BURST": 5,
+              "known:FAN_OUT": 2,
+              "heldout:PEEL_CHAIN": 2,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 17,
+            "avg_degree": 14.41,
+            "avg_fan_in": 5.88,
+            "avg_fan_out": 8.53,
+            "avg_dwell_s": 228707.7,
+            "cross_bank_ratio": 0.562,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.353,
+            "top_groups": "normal:ORDINARY(6), known:MULTI_HOP_CHAIN(2), known:DIAMOND_SPLIT_MERGE(2)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 2,
+              "normal:ORDINARY": 6,
+              "heldout:SLOW_LAYERING": 1,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "known:RAPID_FORWARDING": 2,
+              "heldout:DORMANT_BURST": 1,
+              "heldout:PEEL_CHAIN": 2,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 18,
+            "avg_degree": 10.06,
+            "avg_fan_in": 4.11,
+            "avg_fan_out": 5.94,
+            "avg_dwell_s": 363450.5,
+            "cross_bank_ratio": 0.513,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.556,
+            "top_groups": "normal:ORDINARY(10), heldout:DORMANT_BURST(3), known:DIAMOND_SPLIT_MERGE(1)",
+            "counts": {
+              "normal:ORDINARY": 10,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:MULTI_HOP_CHAIN": 1,
+              "lookalike:FAMILY": 1,
+              "heldout:DORMANT_BURST": 3,
+              "heldout:PEEL_CHAIN": 1,
+              "known:RAPID_FORWARDING": 1
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 21,
+            "avg_degree": 169.29,
+            "avg_fan_in": 152.9,
+            "avg_fan_out": 16.38,
+            "avg_dwell_s": 111033.0,
+            "cross_bank_ratio": 0.636,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.524,
+            "top_groups": "lookalike:SHOP(11), known:MULTI_HOP_CHAIN(3), known:FAN_OUT(2)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 3,
+              "lookalike:SHOP": 11,
+              "known:FAN_OUT": 2,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:FAN_IN": 1,
+              "normal:ORDINARY": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:SCATTER_GATHER": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data_seed": 303,
+      "model_seed": 42,
+      "n_flagged": 128,
+      "hdbscan": {
+        "n_flagged": 128,
+        "n_clusters": 5,
+        "noise_count": 20,
+        "nmi": 0.2497,
+        "ari": 0.0666,
+        "clusters": [
+          {
+            "cluster_id": -1,
+            "size": 20,
+            "avg_degree": 10.2,
+            "avg_fan_in": 3.8,
+            "avg_fan_out": 6.4,
+            "avg_dwell_s": 362794.8,
+            "cross_bank_ratio": 0.482,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.3,
+            "top_groups": "heldout:DORMANT_BURST(6), normal:ORDINARY(3), known:DIAMOND_SPLIT_MERGE(3)",
+            "counts": {
+              "known:RAPID_FORWARDING": 2,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:CIRCULAR_FLOW": 2,
+              "normal:ORDINARY": 3,
+              "heldout:DORMANT_BURST": 6,
+              "heldout:MERCHANT_MASK": 1,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "lookalike:FAMILY": 1,
+              "heldout:PEEL_CHAIN": 1
+            }
+          },
+          {
+            "cluster_id": 0,
+            "size": 8,
+            "avg_degree": 8.5,
+            "avg_fan_in": 2.75,
+            "avg_fan_out": 5.75,
+            "avg_dwell_s": 430614.7,
+            "cross_bank_ratio": 0.541,
+            "dominant_group": "heldout:PEEL_CHAIN",
+            "purity": 0.5,
+            "top_groups": "heldout:PEEL_CHAIN(4), heldout:DORMANT_BURST(1), known:DIAMOND_SPLIT_MERGE(1)",
+            "counts": {
+              "heldout:DORMANT_BURST": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:PEEL_CHAIN": 4,
+              "normal:ORDINARY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 14,
+            "avg_degree": 9.21,
+            "avg_fan_in": 4.21,
+            "avg_fan_out": 5.0,
+            "avg_dwell_s": 274422.2,
+            "cross_bank_ratio": 0.47,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.286,
+            "top_groups": "normal:ORDINARY(4), heldout:PEEL_CHAIN(4), heldout:DORMANT_BURST(3)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "normal:ORDINARY": 4,
+              "known:FAN_OUT": 1,
+              "heldout:DORMANT_BURST": 3,
+              "heldout:PEEL_CHAIN": 4,
+              "heldout:SLOW_LAYERING": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 19,
+            "avg_degree": 10.26,
+            "avg_fan_in": 4.16,
+            "avg_fan_out": 6.11,
+            "avg_dwell_s": 436506.0,
+            "cross_bank_ratio": 0.468,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.368,
+            "top_groups": "normal:ORDINARY(7), heldout:DORMANT_BURST(6), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "heldout:PEEL_CHAIN": 3,
+              "normal:ORDINARY": 7,
+              "known:RAPID_FORWARDING": 1,
+              "lookalike:FAMILY": 1,
+              "heldout:DORMANT_BURST": 6,
+              "heldout:SCATTER_GATHER": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 62,
+            "avg_degree": 100.21,
+            "avg_fan_in": 81.42,
+            "avg_fan_out": 18.79,
+            "avg_dwell_s": 149927.5,
+            "cross_bank_ratio": 0.63,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.387,
+            "top_groups": "normal:ORDINARY(24), lookalike:SHOP(9), known:MULTI_HOP_CHAIN(6)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:MULTI_HOP_CHAIN": 6,
+              "normal:ORDINARY": 24,
+              "known:DIAMOND_SPLIT_MERGE": 4,
+              "known:CIRCULAR_FLOW": 2,
+              "lookalike:SHOP": 9,
+              "known:RAPID_FORWARDING": 1,
+              "lookalike:PAYROLL": 5,
+              "lookalike:FAMILY": 2,
+              "known:FAN_OUT": 2,
+              "heldout:PEEL_CHAIN": 1,
+              "heldout:MERCHANT_MASK": 2,
+              "heldout:SCATTER_GATHER": 1,
+              "heldout:DORMANT_BURST": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 5,
+            "avg_degree": 185.6,
+            "avg_fan_in": 169.0,
+            "avg_fan_out": 16.6,
+            "avg_dwell_s": 80945.8,
+            "cross_bank_ratio": 0.558,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.6,
+            "top_groups": "lookalike:SHOP(3), known:MULE_DISPERSION_AND_SINK(1), known:FAN_OUT(1)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "lookalike:SHOP": 3,
+              "known:FAN_OUT": 1
+            }
+          }
+        ]
+      },
+      "kmeans": {
+        "n_flagged": 128,
+        "n_clusters": 6,
+        "noise_count": 0,
+        "nmi": 0.3118,
+        "ari": 0.1374,
+        "clusters": [
+          {
+            "cluster_id": 0,
+            "size": 9,
+            "avg_degree": 13.0,
+            "avg_fan_in": 4.22,
+            "avg_fan_out": 8.78,
+            "avg_dwell_s": 429740.0,
+            "cross_bank_ratio": 0.467,
+            "dominant_group": "known:DIAMOND_SPLIT_MERGE",
+            "purity": 0.333,
+            "top_groups": "known:DIAMOND_SPLIT_MERGE(3), known:RAPID_FORWARDING(2), normal:ORDINARY(1)",
+            "counts": {
+              "known:RAPID_FORWARDING": 2,
+              "normal:ORDINARY": 1,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "known:CIRCULAR_FLOW": 1,
+              "lookalike:FAMILY": 1,
+              "heldout:PEEL_CHAIN": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 16,
+            "avg_degree": 8.56,
+            "avg_fan_in": 4.0,
+            "avg_fan_out": 4.56,
+            "avg_dwell_s": 240164.4,
+            "cross_bank_ratio": 0.478,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.312,
+            "top_groups": "heldout:DORMANT_BURST(5), normal:ORDINARY(4), heldout:PEEL_CHAIN(4)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "normal:ORDINARY": 4,
+              "known:FAN_OUT": 1,
+              "heldout:DORMANT_BURST": 5,
+              "heldout:PEEL_CHAIN": 4,
+              "heldout:SLOW_LAYERING": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 10,
+            "avg_degree": 8.6,
+            "avg_fan_in": 2.8,
+            "avg_fan_out": 5.8,
+            "avg_dwell_s": 415939.0,
+            "cross_bank_ratio": 0.508,
+            "dominant_group": "heldout:PEEL_CHAIN",
+            "purity": 0.4,
+            "top_groups": "heldout:PEEL_CHAIN(4), heldout:DORMANT_BURST(2), known:DIAMOND_SPLIT_MERGE(1)",
+            "counts": {
+              "heldout:DORMANT_BURST": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:PEEL_CHAIN": 4,
+              "normal:ORDINARY": 1,
+              "heldout:MERCHANT_MASK": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 21,
+            "avg_degree": 9.57,
+            "avg_fan_in": 3.95,
+            "avg_fan_out": 5.62,
+            "avg_dwell_s": 392887.8,
+            "cross_bank_ratio": 0.471,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.381,
+            "top_groups": "heldout:DORMANT_BURST(8), normal:ORDINARY(7), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "heldout:DORMANT_BURST": 8,
+              "heldout:PEEL_CHAIN": 3,
+              "normal:ORDINARY": 7,
+              "known:RAPID_FORWARDING": 1,
+              "lookalike:FAMILY": 1,
+              "heldout:SCATTER_GATHER": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 22,
+            "avg_degree": 160.59,
+            "avg_fan_in": 145.68,
+            "avg_fan_out": 14.91,
+            "avg_dwell_s": 182883.9,
+            "cross_bank_ratio": 0.602,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.455,
+            "top_groups": "lookalike:SHOP(10), normal:ORDINARY(3), known:MULE_DISPERSION_AND_SINK(2)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "lookalike:SHOP": 10,
+              "normal:ORDINARY": 3,
+              "known:FAN_OUT": 2,
+              "heldout:MERCHANT_MASK": 2,
+              "heldout:DORMANT_BURST": 2,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 50,
+            "avg_degree": 73.26,
+            "avg_fan_in": 54.22,
+            "avg_fan_out": 19.04,
+            "avg_dwell_s": 166983.7,
+            "cross_bank_ratio": 0.624,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.46,
+            "top_groups": "normal:ORDINARY(23), known:MULTI_HOP_CHAIN(6), lookalike:PAYROLL(5)",
+            "counts": {
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:MULTI_HOP_CHAIN": 6,
+              "normal:ORDINARY": 23,
+              "known:DIAMOND_SPLIT_MERGE": 4,
+              "known:CIRCULAR_FLOW": 3,
+              "lookalike:SHOP": 2,
+              "known:RAPID_FORWARDING": 1,
+              "lookalike:PAYROLL": 5,
+              "lookalike:FAMILY": 1,
+              "known:FAN_OUT": 1,
+              "heldout:PEEL_CHAIN": 1,
+              "heldout:SCATTER_GATHER": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data_seed": 404,
+      "model_seed": 42,
+      "n_flagged": 114,
+      "hdbscan": {
+        "n_flagged": 114,
+        "n_clusters": 6,
+        "noise_count": 29,
+        "nmi": 0.4015,
+        "ari": 0.1899,
+        "clusters": [
+          {
+            "cluster_id": -1,
+            "size": 29,
+            "avg_degree": 31.21,
+            "avg_fan_in": 21.76,
+            "avg_fan_out": 9.45,
+            "avg_dwell_s": 302261.2,
+            "cross_bank_ratio": 0.589,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.207,
+            "top_groups": "normal:ORDINARY(6), heldout:DORMANT_BURST(6), known:CIRCULAR_FLOW(3)",
+            "counts": {
+              "known:CIRCULAR_FLOW": 3,
+              "known:MULTI_HOP_CHAIN": 3,
+              "lookalike:SHOP": 2,
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "normal:ORDINARY": 6,
+              "known:RAPID_FORWARDING": 2,
+              "lookalike:FAMILY": 1,
+              "heldout:DORMANT_BURST": 6,
+              "known:FAN_OUT": 2,
+              "known:MULE_DISPERSION_AND_SINK": 1
+            }
+          },
+          {
+            "cluster_id": 0,
+            "size": 15,
+            "avg_degree": 12.33,
+            "avg_fan_in": 5.6,
+            "avg_fan_out": 6.73,
+            "avg_dwell_s": 310304.5,
+            "cross_bank_ratio": 0.507,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.467,
+            "top_groups": "normal:ORDINARY(7), heldout:PEEL_CHAIN(4), known:DIAMOND_SPLIT_MERGE(2)",
+            "counts": {
+              "heldout:DORMANT_BURST": 1,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "heldout:PEEL_CHAIN": 4,
+              "known:RAPID_FORWARDING": 1,
+              "normal:ORDINARY": 7
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 6,
+            "avg_degree": 12.17,
+            "avg_fan_in": 3.83,
+            "avg_fan_out": 8.33,
+            "avg_dwell_s": 485240.1,
+            "cross_bank_ratio": 0.401,
+            "dominant_group": "heldout:PEEL_CHAIN",
+            "purity": 0.5,
+            "top_groups": "heldout:PEEL_CHAIN(3), heldout:DORMANT_BURST(2), normal:ORDINARY(1)",
+            "counts": {
+              "heldout:DORMANT_BURST": 2,
+              "heldout:PEEL_CHAIN": 3,
+              "normal:ORDINARY": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 13,
+            "avg_degree": 236.77,
+            "avg_fan_in": 218.62,
+            "avg_fan_out": 18.15,
+            "avg_dwell_s": 95158.2,
+            "cross_bank_ratio": 0.58,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.692,
+            "top_groups": "lookalike:SHOP(9), known:FAN_OUT(2), known:MULE_DISPERSION_AND_SINK(1)",
+            "counts": {
+              "lookalike:SHOP": 9,
+              "known:FAN_OUT": 2,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 37,
+            "avg_degree": 89.57,
+            "avg_fan_in": 68.59,
+            "avg_fan_out": 20.97,
+            "avg_dwell_s": 106460.9,
+            "cross_bank_ratio": 0.616,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.541,
+            "top_groups": "normal:ORDINARY(20), lookalike:PAYROLL(5), known:MULTI_HOP_CHAIN(3)",
+            "counts": {
+              "known:FAN_OUT": 2,
+              "known:MULTI_HOP_CHAIN": 3,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:FAN_IN": 2,
+              "normal:ORDINARY": 20,
+              "lookalike:SHOP": 1,
+              "lookalike:PAYROLL": 5,
+              "heldout:DORMANT_BURST": 1,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:SLOW_LAYERING": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 6,
+            "avg_degree": 18.17,
+            "avg_fan_in": 8.0,
+            "avg_fan_out": 10.17,
+            "avg_dwell_s": 249907.9,
+            "cross_bank_ratio": 0.568,
+            "dominant_group": "known:MULTI_HOP_CHAIN",
+            "purity": 0.333,
+            "top_groups": "known:MULTI_HOP_CHAIN(2), normal:ORDINARY(1), known:CIRCULAR_FLOW(1)",
+            "counts": {
+              "normal:ORDINARY": 1,
+              "known:MULTI_HOP_CHAIN": 2,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:DORMANT_BURST": 1,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 8,
+            "avg_degree": 9.25,
+            "avg_fan_in": 4.88,
+            "avg_fan_out": 4.38,
+            "avg_dwell_s": 427220.8,
+            "cross_bank_ratio": 0.49,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.5,
+            "top_groups": "normal:ORDINARY(4), heldout:DORMANT_BURST(3), known:RAPID_FORWARDING(1)",
+            "counts": {
+              "normal:ORDINARY": 4,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:DORMANT_BURST": 3
+            }
+          }
+        ]
+      },
+      "kmeans": {
+        "n_flagged": 114,
+        "n_clusters": 6,
+        "noise_count": 0,
+        "nmi": 0.3818,
+        "ari": 0.1775,
+        "clusters": [
+          {
+            "cluster_id": 0,
+            "size": 19,
+            "avg_degree": 207.32,
+            "avg_fan_in": 189.68,
+            "avg_fan_out": 17.63,
+            "avg_dwell_s": 105628.1,
+            "cross_bank_ratio": 0.585,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.579,
+            "top_groups": "lookalike:SHOP(11), known:DIAMOND_SPLIT_MERGE(3), known:FAN_OUT(3)",
+            "counts": {
+              "known:DIAMOND_SPLIT_MERGE": 3,
+              "lookalike:SHOP": 11,
+              "known:FAN_OUT": 3,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "normal:ORDINARY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 12,
+            "avg_degree": 10.33,
+            "avg_fan_in": 3.67,
+            "avg_fan_out": 6.67,
+            "avg_dwell_s": 373413.0,
+            "cross_bank_ratio": 0.487,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.583,
+            "top_groups": "heldout:DORMANT_BURST(7), heldout:PEEL_CHAIN(3), known:FAN_OUT(1)",
+            "counts": {
+              "known:FAN_OUT": 1,
+              "heldout:DORMANT_BURST": 7,
+              "heldout:PEEL_CHAIN": 3,
+              "normal:ORDINARY": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 38,
+            "avg_degree": 82.16,
+            "avg_fan_in": 61.24,
+            "avg_fan_out": 20.92,
+            "avg_dwell_s": 112057.2,
+            "cross_bank_ratio": 0.625,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.526,
+            "top_groups": "normal:ORDINARY(20), lookalike:PAYROLL(5), known:MULTI_HOP_CHAIN(4)",
+            "counts": {
+              "known:FAN_OUT": 2,
+              "known:MULTI_HOP_CHAIN": 4,
+              "known:FAN_IN": 2,
+              "normal:ORDINARY": 20,
+              "lookalike:SHOP": 1,
+              "lookalike:PAYROLL": 5,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "heldout:DORMANT_BURST": 1,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:SLOW_LAYERING": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 13,
+            "avg_degree": 9.0,
+            "avg_fan_in": 3.77,
+            "avg_fan_out": 5.23,
+            "avg_dwell_s": 419934.4,
+            "cross_bank_ratio": 0.561,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.538,
+            "top_groups": "normal:ORDINARY(7), heldout:DORMANT_BURST(4), known:RAPID_FORWARDING(1)",
+            "counts": {
+              "normal:ORDINARY": 7,
+              "known:RAPID_FORWARDING": 1,
+              "heldout:DORMANT_BURST": 4,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 19,
+            "avg_degree": 12.21,
+            "avg_fan_in": 5.26,
+            "avg_fan_out": 6.95,
+            "avg_dwell_s": 300429.6,
+            "cross_bank_ratio": 0.515,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.421,
+            "top_groups": "normal:ORDINARY(8), heldout:PEEL_CHAIN(4), known:DIAMOND_SPLIT_MERGE(2)",
+            "counts": {
+              "heldout:DORMANT_BURST": 1,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "heldout:PEEL_CHAIN": 4,
+              "known:CIRCULAR_FLOW": 2,
+              "known:RAPID_FORWARDING": 2,
+              "normal:ORDINARY": 8
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 13,
+            "avg_degree": 15.69,
+            "avg_fan_in": 6.23,
+            "avg_fan_out": 9.46,
+            "avg_dwell_s": 346900.4,
+            "cross_bank_ratio": 0.534,
+            "dominant_group": "known:MULTI_HOP_CHAIN",
+            "purity": 0.308,
+            "top_groups": "known:MULTI_HOP_CHAIN(4), known:CIRCULAR_FLOW(2), normal:ORDINARY(2)",
+            "counts": {
+              "known:CIRCULAR_FLOW": 2,
+              "normal:ORDINARY": 2,
+              "known:MULTI_HOP_CHAIN": 4,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "heldout:DORMANT_BURST": 1,
+              "lookalike:FAMILY": 1,
+              "known:RAPID_FORWARDING": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "data_seed": 505,
+      "model_seed": 42,
+      "n_flagged": 120,
+      "hdbscan": {
+        "n_flagged": 120,
+        "n_clusters": 5,
+        "noise_count": 36,
+        "nmi": 0.3364,
+        "ari": 0.1513,
+        "clusters": [
+          {
+            "cluster_id": -1,
+            "size": 36,
+            "avg_degree": 40.56,
+            "avg_fan_in": 31.22,
+            "avg_fan_out": 9.33,
+            "avg_dwell_s": 200487.6,
+            "cross_bank_ratio": 0.543,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.194,
+            "top_groups": "heldout:DORMANT_BURST(7), normal:ORDINARY(6), heldout:PEEL_CHAIN(5)",
+            "counts": {
+              "heldout:DORMANT_BURST": 7,
+              "known:MULTI_HOP_CHAIN": 3,
+              "known:FAN_IN": 1,
+              "normal:ORDINARY": 6,
+              "heldout:PEEL_CHAIN": 5,
+              "lookalike:SHOP": 3,
+              "lookalike:FAMILY": 1,
+              "known:CIRCULAR_FLOW": 4,
+              "known:RAPID_FORWARDING": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:FAN_OUT": 1
+            }
+          },
+          {
+            "cluster_id": 0,
+            "size": 8,
+            "avg_degree": 11.0,
+            "avg_fan_in": 6.38,
+            "avg_fan_out": 4.62,
+            "avg_dwell_s": 376182.1,
+            "cross_bank_ratio": 0.439,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.375,
+            "top_groups": "heldout:DORMANT_BURST(3), normal:ORDINARY(2), known:MULTI_HOP_CHAIN(1)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "normal:ORDINARY": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "heldout:DORMANT_BURST": 3,
+              "heldout:SCATTER_GATHER": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 16,
+            "avg_degree": 23.5,
+            "avg_fan_in": 15.81,
+            "avg_fan_out": 7.69,
+            "avg_dwell_s": 323953.6,
+            "cross_bank_ratio": 0.541,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.312,
+            "top_groups": "normal:ORDINARY(5), heldout:DORMANT_BURST(2), known:MULE_DISPERSION_AND_SINK(2)",
+            "counts": {
+              "normal:ORDINARY": 5,
+              "known:FAN_OUT": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:DORMANT_BURST": 2,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "heldout:SCATTER_GATHER": 2,
+              "heldout:PEEL_CHAIN": 1,
+              "lookalike:SHOP": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 19,
+            "avg_degree": 13.79,
+            "avg_fan_in": 5.32,
+            "avg_fan_out": 8.47,
+            "avg_dwell_s": 307926.4,
+            "cross_bank_ratio": 0.479,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.368,
+            "top_groups": "normal:ORDINARY(7), heldout:PEEL_CHAIN(5), known:DIAMOND_SPLIT_MERGE(2)",
+            "counts": {
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "known:MULTI_HOP_CHAIN": 1,
+              "normal:ORDINARY": 7,
+              "known:CIRCULAR_FLOW": 2,
+              "heldout:PEEL_CHAIN": 5,
+              "heldout:DORMANT_BURST": 2
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 8,
+            "avg_degree": 323.88,
+            "avg_fan_in": 300.5,
+            "avg_fan_out": 23.38,
+            "avg_dwell_s": 9682.2,
+            "cross_bank_ratio": 0.665,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 1.0,
+            "top_groups": "lookalike:SHOP(8)",
+            "counts": {
+              "lookalike:SHOP": 8
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 33,
+            "avg_degree": 97.64,
+            "avg_fan_in": 71.79,
+            "avg_fan_out": 25.85,
+            "avg_dwell_s": 57706.8,
+            "cross_bank_ratio": 0.646,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.545,
+            "top_groups": "normal:ORDINARY(18), lookalike:PAYROLL(5), heldout:SCATTER_GATHER(2)",
+            "counts": {
+              "lookalike:PAYROLL": 5,
+              "heldout:SCATTER_GATHER": 2,
+              "heldout:SLOW_LAYERING": 1,
+              "normal:ORDINARY": 18,
+              "known:RAPID_FORWARDING": 2,
+              "known:MULTI_HOP_CHAIN": 1,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "heldout:DORMANT_BURST": 1,
+              "known:MULE_DISPERSION_AND_SINK": 1,
+              "known:FAN_OUT": 1
+            }
+          }
+        ]
+      },
+      "kmeans": {
+        "n_flagged": 120,
+        "n_clusters": 6,
+        "noise_count": 0,
+        "nmi": 0.269,
+        "ari": 0.1157,
+        "clusters": [
+          {
+            "cluster_id": 0,
+            "size": 17,
+            "avg_degree": 13.76,
+            "avg_fan_in": 5.18,
+            "avg_fan_out": 8.59,
+            "avg_dwell_s": 256877.8,
+            "cross_bank_ratio": 0.503,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.294,
+            "top_groups": "normal:ORDINARY(5), heldout:DORMANT_BURST(3), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "heldout:DORMANT_BURST": 3,
+              "known:CIRCULAR_FLOW": 2,
+              "known:MULTI_HOP_CHAIN": 1,
+              "heldout:PEEL_CHAIN": 3,
+              "normal:ORDINARY": 5,
+              "lookalike:FAMILY": 1
+            }
+          },
+          {
+            "cluster_id": 1,
+            "size": 41,
+            "avg_degree": 83.27,
+            "avg_fan_in": 59.78,
+            "avg_fan_out": 23.49,
+            "avg_dwell_s": 84600.3,
+            "cross_bank_ratio": 0.628,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.488,
+            "top_groups": "normal:ORDINARY(20), lookalike:PAYROLL(5), known:MULTI_HOP_CHAIN(3)",
+            "counts": {
+              "lookalike:PAYROLL": 5,
+              "known:MULTI_HOP_CHAIN": 3,
+              "heldout:SCATTER_GATHER": 2,
+              "known:FAN_IN": 1,
+              "normal:ORDINARY": 20,
+              "heldout:SLOW_LAYERING": 1,
+              "known:RAPID_FORWARDING": 2,
+              "known:CIRCULAR_FLOW": 2,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "heldout:DORMANT_BURST": 1,
+              "known:MULE_DISPERSION_AND_SINK": 2,
+              "known:FAN_OUT": 1
+            }
+          },
+          {
+            "cluster_id": 2,
+            "size": 20,
+            "avg_degree": 20.05,
+            "avg_fan_in": 13.25,
+            "avg_fan_out": 6.8,
+            "avg_dwell_s": 271774.3,
+            "cross_bank_ratio": 0.597,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.25,
+            "top_groups": "normal:ORDINARY(5), heldout:DORMANT_BURST(4), known:MULE_DISPERSION_AND_SINK(3)",
+            "counts": {
+              "known:FAN_OUT": 1,
+              "normal:ORDINARY": 5,
+              "known:DIAMOND_SPLIT_MERGE": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "heldout:DORMANT_BURST": 4,
+              "known:MULE_DISPERSION_AND_SINK": 3,
+              "heldout:SCATTER_GATHER": 2,
+              "heldout:PEEL_CHAIN": 2,
+              "lookalike:SHOP": 1
+            }
+          },
+          {
+            "cluster_id": 3,
+            "size": 9,
+            "avg_degree": 7.11,
+            "avg_fan_in": 3.11,
+            "avg_fan_out": 4.0,
+            "avg_dwell_s": 303543.9,
+            "cross_bank_ratio": 0.427,
+            "dominant_group": "heldout:DORMANT_BURST",
+            "purity": 0.444,
+            "top_groups": "heldout:DORMANT_BURST(4), heldout:PEEL_CHAIN(3), normal:ORDINARY(2)",
+            "counts": {
+              "normal:ORDINARY": 2,
+              "heldout:PEEL_CHAIN": 3,
+              "heldout:DORMANT_BURST": 4
+            }
+          },
+          {
+            "cluster_id": 4,
+            "size": 15,
+            "avg_degree": 11.53,
+            "avg_fan_in": 5.33,
+            "avg_fan_out": 6.2,
+            "avg_dwell_s": 351189.5,
+            "cross_bank_ratio": 0.421,
+            "dominant_group": "normal:ORDINARY",
+            "purity": 0.2,
+            "top_groups": "normal:ORDINARY(3), heldout:DORMANT_BURST(3), heldout:PEEL_CHAIN(3)",
+            "counts": {
+              "known:CIRCULAR_FLOW": 1,
+              "known:MULTI_HOP_CHAIN": 1,
+              "known:RAPID_FORWARDING": 1,
+              "normal:ORDINARY": 3,
+              "known:DIAMOND_SPLIT_MERGE": 2,
+              "heldout:DORMANT_BURST": 3,
+              "heldout:PEEL_CHAIN": 3,
+              "heldout:SCATTER_GATHER": 1
+            }
+          },
+          {
+            "cluster_id": 5,
+            "size": 18,
+            "avg_degree": 206.28,
+            "avg_fan_in": 188.33,
+            "avg_fan_out": 17.94,
+            "avg_dwell_s": 109549.7,
+            "cross_bank_ratio": 0.613,
+            "dominant_group": "lookalike:SHOP",
+            "purity": 0.611,
+            "top_groups": "lookalike:SHOP(11), normal:ORDINARY(3), known:MULTI_HOP_CHAIN(1)",
+            "counts": {
+              "known:MULTI_HOP_CHAIN": 1,
+              "normal:ORDINARY": 3,
+              "lookalike:SHOP": 11,
+              "known:RAPID_FORWARDING": 1,
+              "known:CIRCULAR_FLOW": 1,
+              "known:FAN_OUT": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

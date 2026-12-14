@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Strict C4-C Temporal Benchmark Comparison (Mean $\pm$ Std Across 5 Data Seeds $\times$ 3 Model Seeds; Validation-Only $F_{1.5}$ Threshold)}
+\label{tab:main_benchmark}
+\scriptsize
+\begin{tabular}{lcccccc}
+\toprule
+Model & Macro F1 & MULE Prec. & MULE Rec. & MULE F1 & ROC-AUC & PR-AUC \\
+\midrule
+Isolation Forest & 0.867 $\pm$ 0.022 & 0.615 $\pm$ 0.047 & 0.986 $\pm$ 0.013 & 0.757 $\pm$ 0.039 & 0.993 $\pm$ 0.002 & 0.902 $\pm$ 0.030 \\
+LOF & 0.167 $\pm$ 0.038 & 0.073 $\pm$ 0.005 & 0.982 $\pm$ 0.030 & 0.135 $\pm$ 0.009 & 0.332 $\pm$ 0.041 & 0.048 $\pm$ 0.004 \\
+XGBoost (Node) & 0.792 $\pm$ 0.013 & 0.848 $\pm$ 0.045 & 0.930 $\pm$ 0.058 & 0.884 $\pm$ 0.017 & 0.996 $\pm$ 0.002 & 0.941 $\pm$ 0.042 \\
+XGBoost (Node+Edge) & 0.812 $\pm$ 0.021 & 0.842 $\pm$ 0.022 & 0.936 $\pm$ 0.034 & 0.886 $\pm$ 0.020 & 0.996 $\pm$ 0.003 & 0.935 $\pm$ 0.054 \\
+XGBoost (Node+Heur.) & 0.797 $\pm$ 0.016 & 0.846 $\pm$ 0.041 & 0.924 $\pm$ 0.050 & 0.881 $\pm$ 0.020 & 0.997 $\pm$ 0.002 & 0.955 $\pm$ 0.026 \\
+GCN & 0.524 $\pm$ 0.042 & 0.566 $\pm$ 0.081 & 0.835 $\pm$ 0.090 & 0.670 $\pm$ 0.062 & 0.975 $\pm$ 0.010 & 0.687 $\pm$ 0.112 \\
+GraphSAGE & 0.788 $\pm$ 0.018 & 0.803 $\pm$ 0.058 & 0.950 $\pm$ 0.071 & 0.867 $\pm$ 0.026 & 0.996 $\pm$ 0.002 & 0.943 $\pm$ 0.032 \\
+GAT (Static) & 0.538 $\pm$ 0.033 & 0.568 $\pm$ 0.051 & 0.901 $\pm$ 0.084 & 0.692 $\pm$ 0.031 & 0.976 $\pm$ 0.005 & 0.612 $\pm$ 0.071 \\
+EdgeGATv2 & 0.800 $\pm$ 0.011 & 0.807 $\pm$ 0.035 & 0.966 $\pm$ 0.031 & 0.878 $\pm$ 0.021 & 0.996 $\pm$ 0.002 & 0.935 $\pm$ 0.033 \\
+Original ADSL (GATv2) & 0.635 $\pm$ 0.062 & 0.647 $\pm$ 0.125 & 0.955 $\pm$ 0.053 & 0.762 $\pm$ 0.091 & 0.982 $\pm$ 0.009 & 0.709 $\pm$ 0.105 \\
+\textbf{ADSL OPT} & 0.800 $\pm$ 0.018 & 0.815 $\pm$ 0.047 & 0.944 $\pm$ 0.065 & 0.872 $\pm$ 0.024 & 0.997 $\pm$ 0.001 & 0.947 $\pm$ 0.030 \\
+\bottomrule
+\end{tabular}
+\end{table*}

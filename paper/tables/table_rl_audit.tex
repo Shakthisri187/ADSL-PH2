@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{RL Investigation Agent Audit on Held-Out Test-Split Trajectories (5 Data Seeds $\times$ 3 Model Seeds)}
+\label{tab:rl_audit}
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+Policy & Esc. Prec. & Esc. Rec. & Esc. F1 & False Freeze & Mean Hops \\
+\midrule
+\textbf{Tabular Q-Learning} & 0.910 & 0.957 & 0.923 & 0.003 & 1.22 \\
+Deployed Heuristic Policy & 1.000 & 1.000 & 1.000 & 0.000 & 2.64 \\
+Static 3-Hop & 0.384 & 1.000 & 0.554 & 0.054 & 3.00 \\
+Always Expand (4-Hop) & 0.757 & 1.000 & 0.861 & 0.004 & 4.00 \\
+Random Baseline & 0.069 & 0.330 & 0.114 & 0.316 & 1.87 \\
+\bottomrule
+\end{tabular}
+\end{table}

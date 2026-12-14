@@ -1,0 +1,397 @@
+{
+  "seed": 404,
+  "config": {
+    "n_per_bank": 600,
+    "train_frac": 0.55,
+    "val_frac": 0.7,
+    "test_frac": 0.85,
+    "heldout_instances": {
+      "DORMANT_BURST": 3,
+      "PEEL_CHAIN": 3,
+      "SCATTER_GATHER": 2,
+      "SLOW_LAYERING": 3,
+      "MERCHANT_MASK": 4
+    },
+    "known_instances_per_pattern": 3,
+    "background": {
+      "days": 56,
+      "scale": 1.0,
+      "start": "2026-03-01 00:00:00",
+      "personal_rate": [
+        0.05,
+        0.3
+      ],
+      "business_rate": [
+        0.3,
+        1.0
+      ],
+      "personal_contacts": [
+        3,
+        8
+      ],
+      "business_suppliers": [
+        3,
+        12
+      ],
+      "same_bank_contact_prob": 0.6,
+      "personal_to_contact_prob": 0.7,
+      "merchant_zipf_exponent": 0.9,
+      "churn_fraction": 0.08,
+      "churn_day_range": [
+        3.0,
+        30.0
+      ]
+    },
+    "lookalikes": {
+      "n_shops": 12,
+      "n_payroll": 5,
+      "n_family": 25,
+      "recurring_fraction": 0.08,
+      "shop_customers_per_day": [
+        3.0,
+        10.0
+      ],
+      "shop_payment": [
+        100,
+        2500
+      ],
+      "payroll_employees": [
+        20,
+        60
+      ],
+      "payroll_periods_days": [
+        7,
+        14,
+        30
+      ],
+      "payroll_pay_gap_s": [
+        2.0,
+        25.0
+      ],
+      "family_size": [
+        3,
+        6
+      ],
+      "family_gap_days": 6.0
+    }
+  },
+  "timeline": {
+    "start": "2026-03-01T00:00:00",
+    "t_train": "2026-03-31T19:12:00",
+    "t_val": "2026-04-09T04:48:00",
+    "t_test": "2026-04-17T14:24:00"
+  },
+  "graphs": {
+    "train": {
+      "nodes": 1800,
+      "edges": 12469,
+      "transactions": 17011,
+      "injected_known_tx": 0,
+      "injected_heldout_tx": 0,
+      "events_sha256_16": "c06a99bdd50ca8f7"
+    },
+    "val": {
+      "nodes": 1800,
+      "edges": 14682,
+      "transactions": 21243,
+      "injected_known_tx": 0,
+      "injected_heldout_tx": 0,
+      "events_sha256_16": "7973c659755882e0"
+    },
+    "test_known": {
+      "nodes": 1800,
+      "edges": 16783,
+      "transactions": 25427,
+      "injected_known_tx": 72,
+      "injected_heldout_tx": 0,
+      "events_sha256_16": "a06d81d343702b2b"
+    },
+    "test_heldout": {
+      "nodes": 1800,
+      "edges": 17122,
+      "transactions": 25828,
+      "injected_known_tx": 0,
+      "injected_heldout_tx": 473,
+      "events_sha256_16": "ac62216ec52a69ad"
+    },
+    "test_mixed": {
+      "nodes": 1800,
+      "edges": 17187,
+      "transactions": 25900,
+      "injected_known_tx": 72,
+      "injected_heldout_tx": 473,
+      "events_sha256_16": "41e1fad17deff751"
+    }
+  },
+  "cohort_sizes": {
+    "test_known": 1592,
+    "test_heldout": 1631,
+    "test_mixed": 1631
+  },
+  "lookalike_hubs": {
+    "LOOKALIKE_FAMILY": 105,
+    "LOOKALIKE_PAYROLL": 5,
+    "LOOKALIKE_SHOP": 12
+  },
+  "churned_accounts": 128,
+  "known_injection": {
+    "placed": {
+      "MULTI_HOP_CHAIN": 3,
+      "FAN_IN": 3,
+      "FAN_OUT": 3,
+      "RAPID_FORWARDING": 3,
+      "DIAMOND_SPLIT_MERGE": 3,
+      "CIRCULAR_FLOW": 3,
+      "MULE_DISPERSION_AND_SINK": 3
+    },
+    "skipped": {
+      "MULTI_HOP_CHAIN": 0,
+      "FAN_IN": 0,
+      "FAN_OUT": 0,
+      "RAPID_FORWARDING": 0,
+      "DIAMOND_SPLIT_MERGE": 0,
+      "CIRCULAR_FLOW": 0,
+      "MULE_DISPERSION_AND_SINK": 0
+    }
+  },
+  "heldout_injection": {
+    "placed": {
+      "DORMANT_BURST": 3,
+      "PEEL_CHAIN": 3,
+      "SCATTER_GATHER": 2,
+      "SLOW_LAYERING": 3,
+      "MERCHANT_MASK": 4
+    },
+    "skipped": {
+      "DORMANT_BURST": 0,
+      "PEEL_CHAIN": 0,
+      "SCATTER_GATHER": 0,
+      "SLOW_LAYERING": 0,
+      "MERCHANT_MASK": 0
+    }
+  },
+  "heldout_topology_configs": {
+    "DORMANT_BURST": {
+      "dormant_days": 14.0,
+      "n_mules": [
+        3,
+        6
+      ],
+      "n_sources": [
+        2,
+        4
+      ],
+      "n_collectors": [
+        1,
+        2
+      ],
+      "amount": [
+        20000,
+        150000
+      ],
+      "burst_duration_s": [
+        300.0,
+        1800.0
+      ],
+      "forward_delay_s": [
+        20.0,
+        600.0
+      ],
+      "forward_ratio": [
+        0.85,
+        0.95
+      ],
+      "start_frac": [
+        0.0,
+        0.6
+      ]
+    },
+    "PEEL_CHAIN": {
+      "hops": [
+        6,
+        15
+      ],
+      "peel_fraction": [
+        0.02,
+        0.08
+      ],
+      "hop_delay_s": [
+        150.0,
+        5400.0
+      ],
+      "peel_offset_s": [
+        1.0,
+        45.0
+      ],
+      "n_cashout": [
+        2,
+        3
+      ],
+      "amount": [
+        40000,
+        400000
+      ],
+      "start_frac": [
+        0.0,
+        0.5
+      ]
+    },
+    "SCATTER_GATHER": {
+      "n_scatter": [
+        8,
+        20
+      ],
+      "n_gather": [
+        2,
+        4
+      ],
+      "amount": [
+        200000,
+        900000
+      ],
+      "scatter_spread_s": [
+        60.0,
+        10800.0
+      ],
+      "gather_delay_s": [
+        600.0,
+        21600.0
+      ],
+      "forward_ratio": [
+        0.88,
+        0.97
+      ],
+      "start_frac": [
+        0.0,
+        0.5
+      ]
+    },
+    "SLOW_LAYERING": {
+      "layers": [
+        3,
+        4
+      ],
+      "width": [
+        2,
+        3
+      ],
+      "dwell_s": [
+        21600.0,
+        86400.0
+      ],
+      "chunk_spacing_s": [
+        600.0,
+        5400.0
+      ],
+      "chunk_cap": 49500,
+      "chunks_per_forward": [
+        2,
+        4
+      ],
+      "amount": [
+        120000,
+        600000
+      ],
+      "forward_ratio": [
+        0.95,
+        0.99
+      ],
+      "start_frac": [
+        0.0,
+        0.15
+      ]
+    },
+    "MERCHANT_MASK": {
+      "n_payers": [
+        30,
+        80
+      ],
+      "payment": [
+        200,
+        3000
+      ],
+      "collect_hours": [
+        24.0,
+        72.0
+      ],
+      "forward_delay_s": [
+        3600.0,
+        43200.0
+      ],
+      "forward_ratio": [
+        0.8,
+        0.92
+      ],
+      "n_forward_transfers": [
+        1,
+        2
+      ],
+      "start_frac": [
+        0.0,
+        0.5
+      ]
+    }
+  },
+  "truncation_at_test_cutoff": {
+    "known:MULTI_HOP_CHAIN": {
+      "steps": 9,
+      "steps_after_cutoff": 0
+    },
+    "known:FAN_IN": {
+      "steps": 9,
+      "steps_after_cutoff": 0
+    },
+    "known:FAN_OUT": {
+      "steps": 9,
+      "steps_after_cutoff": 0
+    },
+    "known:RAPID_FORWARDING": {
+      "steps": 6,
+      "steps_after_cutoff": 0
+    },
+    "known:DIAMOND_SPLIT_MERGE": {
+      "steps": 12,
+      "steps_after_cutoff": 0
+    },
+    "known:CIRCULAR_FLOW": {
+      "steps": 9,
+      "steps_after_cutoff": 0
+    },
+    "known:MULE_DISPERSION_AND_SINK": {
+      "steps": 18,
+      "steps_after_cutoff": 0
+    },
+    "heldout:DORMANT_BURST": {
+      "steps": 27,
+      "steps_after_cutoff": 0
+    },
+    "heldout:PEEL_CHAIN": {
+      "steps": 67,
+      "steps_after_cutoff": 0
+    },
+    "heldout:SCATTER_GATHER": {
+      "steps": 34,
+      "steps_after_cutoff": 0
+    },
+    "heldout:SLOW_LAYERING": {
+      "steps": 100,
+      "steps_after_cutoff": 0
+    },
+    "heldout:MERCHANT_MASK": {
+      "steps": 245,
+      "steps_after_cutoff": 0
+    }
+  },
+  "normal_only_assertions": {
+    "train_injected_events": 0,
+    "val_injected_events": 0,
+    "first_injected_event_after_val_cutoff": true
+  },
+  "timings_s": {
+    "world": 0.02,
+    "base_events": 0.77,
+    "injection": 0.03,
+    "graphs": 4.65,
+    "total": 5.8
+  }
+}

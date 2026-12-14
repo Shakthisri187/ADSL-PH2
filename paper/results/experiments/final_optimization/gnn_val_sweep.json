@@ -1,0 +1,163 @@
+[
+  {
+    "id": "G1",
+    "config": {
+      "id": "G1",
+      "lr": 0.003,
+      "dropout": 0.35,
+      "weight_decay": 0.0005,
+      "loss": {
+        "type": "focal",
+        "gamma": 1.0,
+        "smoothing_power": 0.0
+      }
+    },
+    "best_epoch": 41,
+    "val_raw_macro_f1": 0.76684,
+    "val_ce_loss": 0.492289,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.2,
+        0.85
+      ],
+      "val_calibrated_macro_f1": 0.7743,
+      "val_calibrated_mule_f1": 0.7986
+    },
+    "training_time_sec": 26.63
+  },
+  {
+    "id": "G2",
+    "config": {
+      "id": "G2",
+      "lr": 0.003,
+      "dropout": 0.35,
+      "weight_decay": 0.0005,
+      "loss": {
+        "type": "focal",
+        "gamma": 1.0,
+        "smoothing_power": 0.15
+      }
+    },
+    "best_epoch": 32,
+    "val_raw_macro_f1": 0.76347,
+    "val_ce_loss": 0.500401,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.2,
+        0.8
+      ],
+      "val_calibrated_macro_f1": 0.7739,
+      "val_calibrated_mule_f1": 0.7979
+    },
+    "training_time_sec": 23.58
+  },
+  {
+    "id": "G3",
+    "config": {
+      "id": "G3",
+      "lr": 0.003,
+      "dropout": 0.35,
+      "weight_decay": 0.0005,
+      "loss": {
+        "type": "focal",
+        "gamma": 1.0,
+        "smoothing_power": 0.25
+      }
+    },
+    "best_epoch": 33,
+    "val_raw_macro_f1": 0.758516,
+    "val_ce_loss": 0.512763,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.85
+      ],
+      "val_calibrated_macro_f1": 0.7756,
+      "val_calibrated_mule_f1": 0.7957
+    },
+    "training_time_sec": 24.78
+  },
+  {
+    "id": "G4",
+    "config": {
+      "id": "G4",
+      "lr": 0.002,
+      "dropout": 0.25,
+      "weight_decay": 0.0001,
+      "loss": {
+        "type": "focal",
+        "gamma": 1.0,
+        "smoothing_power": 0.15
+      }
+    },
+    "best_epoch": 31,
+    "val_raw_macro_f1": 0.760015,
+    "val_ce_loss": 0.502498,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.25,
+        1.15
+      ],
+      "val_calibrated_macro_f1": 0.7697,
+      "val_calibrated_mule_f1": 0.7961
+    },
+    "training_time_sec": 23.53
+  },
+  {
+    "id": "G5",
+    "config": {
+      "id": "G5",
+      "lr": 0.002,
+      "dropout": 0.25,
+      "weight_decay": 0.0001,
+      "loss": {
+        "type": "focal",
+        "gamma": 1.0,
+        "smoothing_power": 0.25
+      }
+    },
+    "best_epoch": 22,
+    "val_raw_macro_f1": 0.756828,
+    "val_ce_loss": 0.513623,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.2,
+        0.85
+      ],
+      "val_calibrated_macro_f1": 0.7663,
+      "val_calibrated_mule_f1": 0.7879
+    },
+    "training_time_sec": 20.11
+  },
+  {
+    "id": "G6",
+    "config": {
+      "id": "G6",
+      "lr": 0.002,
+      "dropout": 0.25,
+      "weight_decay": 0.0001,
+      "loss": {
+        "type": "ce_weighted",
+        "smoothing_power": 0.25
+      }
+    },
+    "best_epoch": 20,
+    "val_raw_macro_f1": 0.755022,
+    "val_ce_loss": 0.554856,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.3,
+        0.7
+      ],
+      "val_calibrated_macro_f1": 0.7696,
+      "val_calibrated_mule_f1": 0.7957
+    },
+    "training_time_sec": 18.01
+  }
+]

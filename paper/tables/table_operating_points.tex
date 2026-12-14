@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Threshold-Free Precision/Recall Operating Points and Transition-Stage Performance}
+\label{tab:operating_points}
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+Model & P@R=0.80 & P@R=0.90 & R@P=0.70 & Trans. Macro F1 & Trans. MULE Rec. \\
+\midrule
+Isolation Forest & 0.838 & 0.777 & 0.949 & 0.878 $\pm$ 0.084 & 0.928 $\pm$ 0.110 \\
+LOF & 0.074 & 0.074 & 0.000 & 0.123 $\pm$ 0.069 & 0.946 $\pm$ 0.074 \\
+XGBoost (Node) & 0.938 & 0.887 & 0.995 & 0.603 $\pm$ 0.154 & 0.634 $\pm$ 0.275 \\
+XGBoost (Node+Edge) & 0.929 & 0.888 & 0.995 & 0.629 $\pm$ 0.068 & 0.717 $\pm$ 0.065 \\
+XGBoost (Node+Heur.) & 0.946 & 0.879 & 0.995 & 0.611 $\pm$ 0.120 & 0.646 $\pm$ 0.243 \\
+GCN & 0.602 & 0.554 & 0.512 & 0.392 $\pm$ 0.080 & 0.681 $\pm$ 0.207 \\
+GraphSAGE & 0.924 & 0.879 & 0.991 & 0.546 $\pm$ 0.133 & 0.840 $\pm$ 0.221 \\
+GAT (Static) & 0.617 & 0.586 & 0.310 & 0.421 $\pm$ 0.067 & 0.806 $\pm$ 0.161 \\
+EdgeGATv2 & 0.913 & 0.884 & 0.994 & 0.562 $\pm$ 0.061 & 0.897 $\pm$ 0.087 \\
+Original ADSL (GATv2) & 0.722 & 0.689 & 0.680 & 0.578 $\pm$ 0.086 & 0.896 $\pm$ 0.092 \\
+\textbf{ADSL OPT} & 0.919 & 0.876 & 1.000 & 0.571 $\pm$ 0.138 & 0.783 $\pm$ 0.240 \\
+\bottomrule
+\end{tabular}
+\end{table*}

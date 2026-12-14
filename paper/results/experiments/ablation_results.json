@@ -1,0 +1,37 @@
+{
+  "Full Proposed ADSL (GATv2)": {
+    "AUC-ROC": 0.889,
+    "AUC-PR": 0.66,
+    "Precision": 0.553,
+    "Recall": 0.952,
+    "F1-Score": 0.699
+  },
+  "w/o Dynamic Attention (Static GAT)": {
+    "AUC-ROC": 0.866,
+    "AUC-PR": 0.597,
+    "Precision": 0.587,
+    "Recall": 0.409,
+    "F1-Score": 0.482
+  },
+  "w/o Velocity & Short-Dwell Features": {
+    "AUC-ROC": 0.899,
+    "AUC-PR": 0.697,
+    "Precision": 0.688,
+    "Recall": 0.497,
+    "F1-Score": 0.577
+  },
+  "w/o Behavioural History Features": {
+    "AUC-ROC": 0.898,
+    "AUC-PR": 0.696,
+    "Precision": 0.692,
+    "Recall": 0.515,
+    "F1-Score": 0.59
+  },
+  "w/o Cross-Bank Transfer Features": {
+    "AUC-ROC": 0.899,
+    "AUC-PR": 0.686,
+    "Precision": 0.694,
+    "Recall": 0.503,
+    "F1-Score": 0.583
+  }
+}

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Systematic Ablation Study Under Strict C4-C Protocol (5 Data Seeds $\times$ 3 Model Seeds)}
+\label{tab:ablations}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+Variant & Macro F1 & MULE F1 & ROC-AUC & PR-AUC \\
+\midrule
+\textbf{Full ADSL OPT} & 0.857 $\pm$ 0.010 & 0.973 $\pm$ 0.009 & 1.000 $\pm$ 0.000 & 0.993 $\pm$ 0.005 \\
+w/o Bidirectional Attn. & 0.852 $\pm$ 0.009 & 0.966 $\pm$ 0.011 & 1.000 $\pm$ 0.000 & 0.993 $\pm$ 0.007 \\
+w/o Edge Pooling & 0.855 $\pm$ 0.011 & 0.972 $\pm$ 0.010 & 0.999 $\pm$ 0.001 & 0.993 $\pm$ 0.005 \\
+w/o Edge Attributes & 0.852 $\pm$ 0.011 & 0.970 $\pm$ 0.008 & 0.999 $\pm$ 0.001 & 0.993 $\pm$ 0.005 \\
+w/o Dynamic Attn. (GCN) & 0.608 $\pm$ 0.046 & 0.760 $\pm$ 0.065 & 0.986 $\pm$ 0.005 & 0.778 $\pm$ 0.081 \\
+\midrule
+\multicolumn{5}{l}{\textit{Cross-Bank Coordinator Edge-Level Synergy Ablation}} \\
+Full Coord. + Synergy & --- & 0.101 (F1@0.5) & 0.999 & 0.996 \\
+w/o Synergy Multiplier & --- & 0.101 (F1@0.5) & 0.999 & 0.996 \\
+w/o Cross-Bank Coord. & --- & 0.297 (F1@0.5) & 0.910 & 0.887 \\
+\bottomrule
+\end{tabular}
+\end{table}

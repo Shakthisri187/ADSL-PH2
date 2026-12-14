@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Public Benchmark Generalization: Elliptic Bitcoin Dataset (Temporal Test Split Steps 42--49, 3 Seeds)}
+\label{tab:elliptic}
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+Model & Illicit Prec. & Illicit Rec. & Illicit F1 & ROC-AUC & PR-AUC \\
+\midrule
+XGBoost & 0.813 $\pm$ 0.031 & 0.480 $\pm$ 0.003 & 0.604 $\pm$ 0.007 & 0.864 $\pm$ 0.008 & 0.558 $\pm$ 0.004 \\
+GraphSAGE & 0.487 $\pm$ 0.048 & 0.408 $\pm$ 0.015 & 0.444 $\pm$ 0.028 & 0.773 $\pm$ 0.009 & 0.420 $\pm$ 0.005 \\
+Original ADSL (GATv2) & 0.165 $\pm$ 0.012 & 0.463 $\pm$ 0.036 & 0.243 $\pm$ 0.008 & 0.793 $\pm$ 0.018 & 0.215 $\pm$ 0.009 \\
+\textbf{ADSL OPT} & 0.390 $\pm$ 0.139 & 0.464 $\pm$ 0.028 & 0.412 $\pm$ 0.076 & 0.834 $\pm$ 0.032 & 0.451 $\pm$ 0.032 \\
+\bottomrule
+\end{tabular}
+\end{table}

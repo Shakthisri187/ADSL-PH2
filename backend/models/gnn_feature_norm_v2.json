@@ -1,0 +1,15 @@
+{
+  "norm_params": {
+    "max_degree": 36.0,
+    "max_in_degree": 19.0,
+    "max_out_degree": 27.0,
+    "max_tx_count": 160.0,
+    "max_amount": 670549.0,
+    "log_amount_scale": 5.82643,
+    "num_training_nodes": 2960.0
+  },
+  "fitted_on": "g_feat_train (T[0 : N_55])",
+  "train_cutoff": "2026-09-27T14:38:26.246949",
+  "train_feat_nodes": 2960,
+  "train_feat_edges": 9034
+}

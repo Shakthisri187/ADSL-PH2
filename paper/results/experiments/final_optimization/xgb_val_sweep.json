@@ -1,0 +1,202 @@
+[
+  {
+    "id": "X1",
+    "config": {
+      "id": "X1",
+      "max_depth": 4,
+      "learning_rate": 0.03,
+      "reg_lambda": 1.0,
+      "smoothing_power": 0.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 91,
+    "val_raw_macro_f1": 0.7784,
+    "val_ce_loss": 0.545422,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.8
+      ],
+      "val_calibrated_macro_f1": 0.788,
+      "val_calibrated_mule_f1": 0.8301
+    },
+    "training_time_sec": 2.15
+  },
+  {
+    "id": "X2",
+    "config": {
+      "id": "X2",
+      "max_depth": 4,
+      "learning_rate": 0.03,
+      "reg_lambda": 3.0,
+      "smoothing_power": 0.25,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 125,
+    "val_raw_macro_f1": 0.7666,
+    "val_ce_loss": 0.567477,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.6
+      ],
+      "val_calibrated_macro_f1": 0.7873,
+      "val_calibrated_mule_f1": 0.8308
+    },
+    "training_time_sec": 1.88
+  },
+  {
+    "id": "X3",
+    "config": {
+      "id": "X3",
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "reg_lambda": 1.0,
+      "smoothing_power": 0.25,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 73,
+    "val_raw_macro_f1": 0.767,
+    "val_ce_loss": 0.565,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.35,
+        0.6
+      ],
+      "val_calibrated_macro_f1": 0.785,
+      "val_calibrated_mule_f1": 0.8313
+    },
+    "training_time_sec": 1.75
+  },
+  {
+    "id": "X4",
+    "config": {
+      "id": "X4",
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "reg_lambda": 3.0,
+      "smoothing_power": 0.5,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 82,
+    "val_raw_macro_f1": 0.753,
+    "val_ce_loss": 0.592901,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.6
+      ],
+      "val_calibrated_macro_f1": 0.7812,
+      "val_calibrated_mule_f1": 0.8282
+    },
+    "training_time_sec": 1.88
+  },
+  {
+    "id": "X5",
+    "config": {
+      "id": "X5",
+      "max_depth": 5,
+      "learning_rate": 0.03,
+      "reg_lambda": 1.0,
+      "smoothing_power": 0.25,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 90,
+    "val_raw_macro_f1": 0.7737,
+    "val_ce_loss": 0.564357,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.95
+      ],
+      "val_calibrated_macro_f1": 0.7887,
+      "val_calibrated_mule_f1": 0.8331
+    },
+    "training_time_sec": 1.9
+  },
+  {
+    "id": "X6",
+    "config": {
+      "id": "X6",
+      "max_depth": 5,
+      "learning_rate": 0.03,
+      "reg_lambda": 3.0,
+      "smoothing_power": 0.5,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 125,
+    "val_raw_macro_f1": 0.7558,
+    "val_ce_loss": 0.594051,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.3,
+        0.6
+      ],
+      "val_calibrated_macro_f1": 0.784,
+      "val_calibrated_mule_f1": 0.8274
+    },
+    "training_time_sec": 2.11
+  },
+  {
+    "id": "X7",
+    "config": {
+      "id": "X7",
+      "max_depth": 5,
+      "learning_rate": 0.05,
+      "reg_lambda": 1.0,
+      "smoothing_power": 0.0,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 49,
+    "val_raw_macro_f1": 0.7841,
+    "val_ce_loss": 0.544381,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        1.4
+      ],
+      "val_calibrated_macro_f1": 0.7888,
+      "val_calibrated_mule_f1": 0.8317
+    },
+    "training_time_sec": 1.89
+  },
+  {
+    "id": "X8",
+    "config": {
+      "id": "X8",
+      "max_depth": 5,
+      "learning_rate": 0.05,
+      "reg_lambda": 3.0,
+      "smoothing_power": 0.25,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8
+    },
+    "best_iteration": 67,
+    "val_raw_macro_f1": 0.7706,
+    "val_ce_loss": 0.567731,
+    "val_calibration": {
+      "multipliers": [
+        1.0,
+        1.4,
+        0.85
+      ],
+      "val_calibrated_macro_f1": 0.7891,
+      "val_calibrated_mule_f1": 0.8336
+    },
+    "training_time_sec": 1.98
+  }
+]

@@ -1,0 +1,58 @@
+{
+  "Isolation Forest": {
+    "AUC-ROC": 0.851,
+    "AUC-PR": 0.623,
+    "Precision": 0.657,
+    "Recall": 0.401,
+    "F1-Score": 0.498
+  },
+  "Local Outlier Factor": {
+    "AUC-ROC": 0.568,
+    "AUC-PR": 0.304,
+    "Precision": 0.304,
+    "Recall": 0.186,
+    "F1-Score": 0.23
+  },
+  "XGBoost (Tabular Only)": {
+    "AUC-ROC": 0.898,
+    "AUC-PR": 0.702,
+    "Precision": 0.698,
+    "Recall": 0.507,
+    "F1-Score": 0.587
+  },
+  "XGBoost + Graph Heuristics": {
+    "AUC-ROC": 0.898,
+    "AUC-PR": 0.693,
+    "Precision": 0.707,
+    "Recall": 0.501,
+    "F1-Score": 0.586
+  },
+  "Graph Convolutional Network": {
+    "AUC-ROC": 0.642,
+    "AUC-PR": 0.358,
+    "Precision": 0.372,
+    "Recall": 0.303,
+    "F1-Score": 0.334
+  },
+  "GraphSAGE": {
+    "AUC-ROC": 0.859,
+    "AUC-PR": 0.662,
+    "Precision": 0.573,
+    "Recall": 0.597,
+    "F1-Score": 0.585
+  },
+  "GAT (Static Attention)": {
+    "AUC-ROC": 0.871,
+    "AUC-PR": 0.609,
+    "Precision": 0.601,
+    "Recall": 0.641,
+    "F1-Score": 0.62
+  },
+  "ADSL -- GATv2 (Proposed)": {
+    "AUC-ROC": 0.885,
+    "AUC-PR": 0.656,
+    "Precision": 0.552,
+    "Recall": 0.952,
+    "F1-Score": 0.699
+  }
+}

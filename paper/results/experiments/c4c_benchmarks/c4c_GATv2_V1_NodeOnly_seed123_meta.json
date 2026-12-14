@@ -1,0 +1,613 @@
+{
+  "model_version": "v2.0.0-c4c-gatv2_v1_nodeonly",
+  "model_type": "GATV2",
+  "architecture": "GATv2Conv x 3 + Linear x 2",
+  "ablation_config": null,
+  "feature_names": [
+    "behavioural_risk_score",
+    "avg_tx_amount",
+    "total_tx_count",
+    "sent_count",
+    "received_count",
+    "unique_sender_count",
+    "unique_recipient_count",
+    "fan_in_score",
+    "fan_out_score",
+    "short_dwell_count",
+    "amount_split_flag",
+    "cross_bank_tx_count",
+    "is_monitored",
+    "degree_centrality",
+    "in_degree",
+    "out_degree",
+    "pagerank_score",
+    "risk_propagation_score",
+    "bank_sbi",
+    "bank_axis",
+    "bank_iob",
+    "has_cycle"
+  ],
+  "node_feature_dim": 22,
+  "edge_feature_dim": 10,
+  "num_classes": 3,
+  "class_names": [
+    "NORMAL",
+    "SUSPICIOUS",
+    "MULE"
+  ],
+  "training_date": "2026-11-18T18:30:37.463800",
+  "training_time_sec": 43.64,
+  "best_epoch": 64,
+  "epochs_completed": 82,
+  "seed": 123,
+  "smoothing_power": 0.5,
+  "class_weights": {
+    "NORMAL": 0.813895,
+    "SUSPICIOUS": 0.682457,
+    "MULE": 1.503647
+  },
+  "training_samples": 2960,
+  "train_eval_mask_samples": 1974,
+  "val_samples": 2979,
+  "val_eval_mask_samples": 2299,
+  "test_samples": 2992,
+  "test_eval_mask_samples": 2285,
+  "augmented_subgraphs": 30,
+  "hyperparams": {
+    "hidden_dim": 64,
+    "heads_layer1": 4,
+    "heads_layer2": 2,
+    "heads_layer3": 1,
+    "dropout": 0.35,
+    "learning_rate": 0.003,
+    "weight_decay": 0.0005,
+    "epochs": 120,
+    "early_stop_patience": 18,
+    "scheduler_step": 40,
+    "scheduler_gamma": 0.5
+  },
+  "norm_params": {
+    "max_degree": 36.0,
+    "max_in_degree": 19.0,
+    "max_out_degree": 27.0,
+    "max_tx_count": 160.0,
+    "max_amount": 670549.0,
+    "log_amount_scale": 5.82643,
+    "num_training_nodes": 2960.0
+  },
+  "scaler_path": null,
+  "label_distribution": {
+    "NORMAL": 595,
+    "SUSPICIOUS": 1951,
+    "MULE": 451
+  },
+  "split_diagnostics": {
+    "label_source": "topology_heuristic_proxy_future_horizon",
+    "label_limitation_note": "Labels are derived from generate_labels() topology heuristics on the cumulative outcome graph (G_outcome) at the end of each observation window, whereas node/edge features are extracted strictly from the pre-cutoff feature graph (G_feat).",
+    "total_transactions": 19669,
+    "indices": {
+      "n55": 10817,
+      "n70": 13768,
+      "n85": 16718,
+      "n100": 19669
+    },
+    "cutoffs": {
+      "t_55_train_pred": "2026-09-27T14:38:26.246949",
+      "t_70_val_pred": "2026-09-29T07:52:09.266745",
+      "t_85_test_pred": "2026-10-07T08:38:34.727911",
+      "t_100_test_obs_end": "2026-10-08T18:38:52.886813"
+    },
+    "train": {
+      "ctx_tx_count": 10817,
+      "obs_tx_count": 2951,
+      "outcome_tx_count": 13768,
+      "feat_nodes": 2960,
+      "feat_edges": 9034,
+      "eval_mask_nodes": 1974,
+      "cold_start_obs_accounts": 19,
+      "risk_hydration": {
+        "eligible_tx_count": 10817,
+        "cutoff_timestamp": "2026-09-27T14:38:26.246949",
+        "rows_fetched": 21632,
+        "rows_eligible": 21632,
+        "rows_excluded_post_cutoff": 0,
+        "rows_excluded_ineligible_tx": 0,
+        "accounts_hydrated": 2960
+      }
+    },
+    "val": {
+      "ctx_tx_count": 13768,
+      "obs_tx_count": 2950,
+      "outcome_tx_count": 16718,
+      "feat_nodes": 2979,
+      "feat_edges": 11451,
+      "eval_mask_nodes": 2299,
+      "cold_start_obs_accounts": 13,
+      "risk_hydration": {
+        "eligible_tx_count": 13768,
+        "cutoff_timestamp": "2026-09-29T07:52:09.266745",
+        "rows_fetched": 27532,
+        "rows_eligible": 27532,
+        "rows_excluded_post_cutoff": 0,
+        "rows_excluded_ineligible_tx": 0,
+        "accounts_hydrated": 2979
+      }
+    },
+    "test": {
+      "ctx_tx_count": 16718,
+      "obs_tx_count": 2951,
+      "outcome_tx_count": 19669,
+      "feat_nodes": 2992,
+      "feat_edges": 13874,
+      "eval_mask_nodes": 2285,
+      "cold_start_obs_accounts": 5,
+      "risk_hydration": {
+        "eligible_tx_count": 16718,
+        "cutoff_timestamp": "2026-10-07T08:38:34.727911",
+        "rows_fetched": 33428,
+        "rows_eligible": 33428,
+        "rows_excluded_post_cutoff": 0,
+        "rows_excluded_ineligible_tx": 0,
+        "accounts_hydrated": 2992
+      }
+    }
+  },
+  "training_metrics": {
+    "initial_train_loss": 1.5812965631484985,
+    "final_train_loss": 0.8887119293212891,
+    "best_epoch": 64,
+    "best_val_f1": 0.6052,
+    "best_val_loss": 0.7268,
+    "eval_mask_accuracy": 0.7882,
+    "eval_mask_f1_score": 0.6928,
+    "eval_mask_f1_weighted": 0.7762,
+    "eval_mask_mule_roc_auc": 0.8372,
+    "eval_mask_mule_pr_auc": 0.5266,
+    "eval_mask_confusion_matrix": [
+      [
+        620,
+        105,
+        2
+      ],
+      [
+        146,
+        870,
+        18
+      ],
+      [
+        4,
+        143,
+        66
+      ]
+    ],
+    "eval_mask_per_class": {
+      "NORMAL": {
+        "precision": 0.8052,
+        "recall": 0.8528,
+        "f1_score": 0.8283,
+        "support": 727
+      },
+      "SUSPICIOUS": {
+        "precision": 0.7782,
+        "recall": 0.8414,
+        "f1_score": 0.8086,
+        "support": 1034
+      },
+      "MULE": {
+        "precision": 0.7674,
+        "recall": 0.3099,
+        "f1_score": 0.4415,
+        "support": 213
+      }
+    },
+    "static_cohort": {
+      "status": "OK",
+      "mask_attr": "static_eval_mask",
+      "evaluated_nodes": 1607,
+      "total_graph_nodes": 2960,
+      "loss": 0.54698,
+      "accuracy": 0.8737,
+      "f1_score": 0.8375,
+      "f1_weighted": 0.8735,
+      "active_macro_f1": 0.8375,
+      "precision": 0.8496,
+      "recall": 0.8277,
+      "mule_roc_auc": 0.9407,
+      "mule_pr_auc": 0.7713,
+      "confusion_matrix": [
+        [
+          620,
+          105,
+          2
+        ],
+        [
+          57,
+          722,
+          15
+        ],
+        [
+          1,
+          23,
+          62
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.9145,
+          "recall": 0.8528,
+          "f1_score": 0.8826,
+          "support": 727
+        },
+        "SUSPICIOUS": {
+          "precision": 0.8494,
+          "recall": 0.9093,
+          "f1_score": 0.8783,
+          "support": 794
+        },
+        "MULE": {
+          "precision": 0.7848,
+          "recall": 0.7209,
+          "f1_score": 0.7515,
+          "support": 86
+        }
+      }
+    },
+    "transition_cohort": {
+      "status": "OK",
+      "mask_attr": "transition_eval_mask",
+      "evaluated_nodes": 367,
+      "total_graph_nodes": 2960,
+      "loss": 1.05574,
+      "accuracy": 0.4142,
+      "f1_score": 0.2141,
+      "f1_weighted": 0.4017,
+      "active_macro_f1": 0.3212,
+      "precision": 0.3746,
+      "recall": 0.2161,
+      "mule_roc_auc": 0.7293,
+      "mule_pr_auc": 0.5615,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          89,
+          148,
+          3
+        ],
+        [
+          3,
+          120,
+          4
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 0
+        },
+        "SUSPICIOUS": {
+          "precision": 0.5522,
+          "recall": 0.6167,
+          "f1_score": 0.5827,
+          "support": 240
+        },
+        "MULE": {
+          "precision": 0.5714,
+          "recall": 0.0315,
+          "f1_score": 0.0597,
+          "support": 127
+        }
+      }
+    }
+  },
+  "validation_metrics": {
+    "accuracy": 0.6938,
+    "f1_score": 0.6052,
+    "f1_weighted": 0.6823,
+    "active_macro_f1": 0.6052,
+    "precision": 0.6792,
+    "recall": 0.6102,
+    "mule_roc_auc": 0.8417,
+    "mule_pr_auc": 0.5113,
+    "evaluated_nodes": 2299,
+    "confusion_matrix": [
+      [
+        516,
+        87,
+        4
+      ],
+      [
+        363,
+        1001,
+        32
+      ],
+      [
+        2,
+        216,
+        78
+      ]
+    ],
+    "per_class": {
+      "NORMAL": {
+        "precision": 0.5857,
+        "recall": 0.8501,
+        "f1_score": 0.6935,
+        "support": 607
+      },
+      "SUSPICIOUS": {
+        "precision": 0.7676,
+        "recall": 0.717,
+        "f1_score": 0.7415,
+        "support": 1396
+      },
+      "MULE": {
+        "precision": 0.6842,
+        "recall": 0.2635,
+        "f1_score": 0.3805,
+        "support": 296
+      }
+    },
+    "static_cohort": {
+      "status": "OK",
+      "mask_attr": "static_eval_mask",
+      "evaluated_nodes": 1703,
+      "total_graph_nodes": 2979,
+      "loss": 0.6265,
+      "accuracy": 0.8368,
+      "f1_score": 0.7454,
+      "f1_weighted": 0.8278,
+      "active_macro_f1": 0.7454,
+      "precision": 0.8093,
+      "recall": 0.7172,
+      "mule_roc_auc": 0.8587,
+      "mule_pr_auc": 0.5715,
+      "confusion_matrix": [
+        [
+          516,
+          87,
+          4
+        ],
+        [
+          45,
+          838,
+          26
+        ],
+        [
+          0,
+          116,
+          71
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.9198,
+          "recall": 0.8501,
+          "f1_score": 0.8836,
+          "support": 607
+        },
+        "SUSPICIOUS": {
+          "precision": 0.805,
+          "recall": 0.9219,
+          "f1_score": 0.8595,
+          "support": 909
+        },
+        "MULE": {
+          "precision": 0.703,
+          "recall": 0.3797,
+          "f1_score": 0.4931,
+          "support": 187
+        }
+      }
+    },
+    "transition_cohort": {
+      "status": "OK",
+      "mask_attr": "transition_eval_mask",
+      "evaluated_nodes": 596,
+      "total_graph_nodes": 2979,
+      "loss": 1.01339,
+      "accuracy": 0.2852,
+      "f1_score": 0.1831,
+      "f1_weighted": 0.3762,
+      "active_macro_f1": 0.2747,
+      "precision": 0.3861,
+      "recall": 0.133,
+      "mule_roc_auc": 0.8921,
+      "mule_pr_auc": 0.5653,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          318,
+          163,
+          6
+        ],
+        [
+          2,
+          100,
+          7
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 0
+        },
+        "SUSPICIOUS": {
+          "precision": 0.6198,
+          "recall": 0.3347,
+          "f1_score": 0.4347,
+          "support": 487
+        },
+        "MULE": {
+          "precision": 0.5385,
+          "recall": 0.0642,
+          "f1_score": 0.1148,
+          "support": 109
+        }
+      }
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.6823,
+    "f1_score": 0.5707,
+    "f1_weighted": 0.6701,
+    "active_macro_f1": 0.5707,
+    "precision": 0.5858,
+    "recall": 0.5813,
+    "mule_roc_auc": 0.7625,
+    "mule_pr_auc": 0.4688,
+    "evaluated_nodes": 2285,
+    "confusion_matrix": [
+      [
+        235,
+        103,
+        6
+      ],
+      [
+        210,
+        1215,
+        114
+      ],
+      [
+        1,
+        292,
+        109
+      ]
+    ],
+    "per_class": {
+      "NORMAL": {
+        "precision": 0.5269,
+        "recall": 0.6831,
+        "f1_score": 0.5949,
+        "support": 344
+      },
+      "SUSPICIOUS": {
+        "precision": 0.7547,
+        "recall": 0.7895,
+        "f1_score": 0.7717,
+        "support": 1539
+      },
+      "MULE": {
+        "precision": 0.476,
+        "recall": 0.2711,
+        "f1_score": 0.3455,
+        "support": 402
+      }
+    },
+    "static_cohort": {
+      "status": "OK",
+      "mask_attr": "static_eval_mask",
+      "evaluated_nodes": 1817,
+      "total_graph_nodes": 2992,
+      "loss": 0.73625,
+      "accuracy": 0.765,
+      "f1_score": 0.6604,
+      "f1_weighted": 0.7533,
+      "active_macro_f1": 0.6604,
+      "precision": 0.706,
+      "recall": 0.6323,
+      "mule_roc_auc": 0.7608,
+      "mule_pr_auc": 0.4801,
+      "confusion_matrix": [
+        [
+          235,
+          103,
+          6
+        ],
+        [
+          36,
+          1066,
+          97
+        ],
+        [
+          0,
+          185,
+          89
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.8672,
+          "recall": 0.6831,
+          "f1_score": 0.7642,
+          "support": 344
+        },
+        "SUSPICIOUS": {
+          "precision": 0.7873,
+          "recall": 0.8891,
+          "f1_score": 0.8351,
+          "support": 1199
+        },
+        "MULE": {
+          "precision": 0.4635,
+          "recall": 0.3248,
+          "f1_score": 0.382,
+          "support": 274
+        }
+      }
+    },
+    "transition_cohort": {
+      "status": "OK",
+      "mask_attr": "transition_eval_mask",
+      "evaluated_nodes": 468,
+      "total_graph_nodes": 2992,
+      "loss": 0.93148,
+      "accuracy": 0.3611,
+      "f1_score": 0.2475,
+      "f1_weighted": 0.4296,
+      "active_macro_f1": 0.3712,
+      "precision": 0.3742,
+      "recall": 0.1982,
+      "mule_roc_auc": 0.859,
+      "mule_pr_auc": 0.6236,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          174,
+          149,
+          17
+        ],
+        [
+          1,
+          107,
+          20
+        ]
+      ],
+      "per_class": {
+        "NORMAL": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 0
+        },
+        "SUSPICIOUS": {
+          "precision": 0.582,
+          "recall": 0.4382,
+          "f1_score": 0.5,
+          "support": 340
+        },
+        "MULE": {
+          "precision": 0.5405,
+          "recall": 0.1562,
+          "f1_score": 0.2424,
+          "support": 128
+        }
+      }
+    }
+  },
+  "status": "TRAINED"
+}

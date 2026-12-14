@@ -1,0 +1,361 @@
+{
+  "live_db": {
+    "name": "Live_DB_Graph",
+    "graph_nodes": 2997,
+    "graph_directed_edges": 16266,
+    "total_transactions": 19669,
+    "cross_bank_edge_share_pct": 71.71,
+    "splits": {
+      "train": {
+        "total_nodes": 2960,
+        "eval_nodes": 1974,
+        "edges": 9034,
+        "normal_count": 727,
+        "suspicious_count": 1034,
+        "mule_count": 213,
+        "normal_pct": 36.83,
+        "suspicious_pct": 52.38,
+        "mule_pct": 10.79,
+        "transition_nodes": 367,
+        "transition_mule_nodes": 127
+      },
+      "val": {
+        "total_nodes": 2979,
+        "eval_nodes": 2299,
+        "edges": 11451,
+        "normal_count": 607,
+        "suspicious_count": 1396,
+        "mule_count": 296,
+        "normal_pct": 26.4,
+        "suspicious_pct": 60.72,
+        "mule_pct": 12.88,
+        "transition_nodes": 596,
+        "transition_mule_nodes": 109
+      },
+      "test": {
+        "total_nodes": 2992,
+        "eval_nodes": 2285,
+        "edges": 13874,
+        "normal_count": 344,
+        "suspicious_count": 1539,
+        "mule_count": 402,
+        "normal_pct": 15.05,
+        "suspicious_pct": 67.35,
+        "mule_pct": 17.59,
+        "transition_nodes": 468,
+        "transition_mule_nodes": 128
+      }
+    }
+  },
+  "synthetic_5_seeds": [
+    {
+      "name": "Synth_Seed_101",
+      "graph_nodes": 1800,
+      "graph_directed_edges": 3195,
+      "total_transactions": 3478,
+      "cross_bank_edge_share_pct": 47.32,
+      "splits": {
+        "train": {
+          "total_nodes": 1498,
+          "eval_nodes": 580,
+          "edges": 1821,
+          "normal_count": 408,
+          "suspicious_count": 144,
+          "mule_count": 28,
+          "normal_pct": 70.34,
+          "suspicious_pct": 24.83,
+          "mule_pct": 4.83,
+          "transition_nodes": 89,
+          "transition_mule_nodes": 13
+        },
+        "val": {
+          "total_nodes": 1619,
+          "eval_nodes": 616,
+          "edges": 2296,
+          "normal_count": 410,
+          "suspicious_count": 161,
+          "mule_count": 45,
+          "normal_pct": 66.56,
+          "suspicious_pct": 26.14,
+          "mule_pct": 7.31,
+          "transition_nodes": 99,
+          "transition_mule_nodes": 14
+        },
+        "test": {
+          "total_nodes": 1684,
+          "eval_nodes": 658,
+          "edges": 2744,
+          "normal_count": 395,
+          "suspicious_count": 221,
+          "mule_count": 42,
+          "normal_pct": 60.03,
+          "suspicious_pct": 33.59,
+          "mule_pct": 6.38,
+          "transition_nodes": 114,
+          "transition_mule_nodes": 4
+        }
+      }
+    },
+    {
+      "name": "Synth_Seed_202",
+      "graph_nodes": 1800,
+      "graph_directed_edges": 3189,
+      "total_transactions": 3493,
+      "cross_bank_edge_share_pct": 48.57,
+      "splits": {
+        "train": {
+          "total_nodes": 1496,
+          "eval_nodes": 600,
+          "edges": 1803,
+          "normal_count": 427,
+          "suspicious_count": 142,
+          "mule_count": 31,
+          "normal_pct": 71.17,
+          "suspicious_pct": 23.67,
+          "mule_pct": 5.17,
+          "transition_nodes": 87,
+          "transition_mule_nodes": 11
+        },
+        "val": {
+          "total_nodes": 1596,
+          "eval_nodes": 655,
+          "edges": 2271,
+          "normal_count": 447,
+          "suspicious_count": 165,
+          "mule_count": 43,
+          "normal_pct": 68.24,
+          "suspicious_pct": 25.19,
+          "mule_pct": 6.56,
+          "transition_nodes": 97,
+          "transition_mule_nodes": 12
+        },
+        "test": {
+          "total_nodes": 1663,
+          "eval_nodes": 648,
+          "edges": 2731,
+          "normal_count": 377,
+          "suspicious_count": 226,
+          "mule_count": 45,
+          "normal_pct": 58.18,
+          "suspicious_pct": 34.88,
+          "mule_pct": 6.94,
+          "transition_nodes": 129,
+          "transition_mule_nodes": 9
+        }
+      }
+    },
+    {
+      "name": "Synth_Seed_303",
+      "graph_nodes": 1800,
+      "graph_directed_edges": 3201,
+      "total_transactions": 3504,
+      "cross_bank_edge_share_pct": 48.45,
+      "splits": {
+        "train": {
+          "total_nodes": 1493,
+          "eval_nodes": 613,
+          "edges": 1820,
+          "normal_count": 431,
+          "suspicious_count": 149,
+          "mule_count": 33,
+          "normal_pct": 70.31,
+          "suspicious_pct": 24.31,
+          "mule_pct": 5.38,
+          "transition_nodes": 90,
+          "transition_mule_nodes": 9
+        },
+        "val": {
+          "total_nodes": 1601,
+          "eval_nodes": 628,
+          "edges": 2295,
+          "normal_count": 425,
+          "suspicious_count": 164,
+          "mule_count": 39,
+          "normal_pct": 67.68,
+          "suspicious_pct": 26.11,
+          "mule_pct": 6.21,
+          "transition_nodes": 90,
+          "transition_mule_nodes": 9
+        },
+        "test": {
+          "total_nodes": 1667,
+          "eval_nodes": 673,
+          "edges": 2757,
+          "normal_count": 414,
+          "suspicious_count": 216,
+          "mule_count": 43,
+          "normal_pct": 61.52,
+          "suspicious_pct": 32.1,
+          "mule_pct": 6.39,
+          "transition_nodes": 110,
+          "transition_mule_nodes": 8
+        }
+      }
+    },
+    {
+      "name": "Synth_Seed_404",
+      "graph_nodes": 1800,
+      "graph_directed_edges": 3199,
+      "total_transactions": 3486,
+      "cross_bank_edge_share_pct": 49.55,
+      "splits": {
+        "train": {
+          "total_nodes": 1470,
+          "eval_nodes": 569,
+          "edges": 1800,
+          "normal_count": 403,
+          "suspicious_count": 137,
+          "mule_count": 29,
+          "normal_pct": 70.83,
+          "suspicious_pct": 24.08,
+          "mule_pct": 5.1,
+          "transition_nodes": 97,
+          "transition_mule_nodes": 14
+        },
+        "val": {
+          "total_nodes": 1601,
+          "eval_nodes": 642,
+          "edges": 2273,
+          "normal_count": 423,
+          "suspicious_count": 180,
+          "mule_count": 39,
+          "normal_pct": 65.89,
+          "suspicious_pct": 28.04,
+          "mule_pct": 6.07,
+          "transition_nodes": 98,
+          "transition_mule_nodes": 14
+        },
+        "test": {
+          "total_nodes": 1679,
+          "eval_nodes": 689,
+          "edges": 2738,
+          "normal_count": 430,
+          "suspicious_count": 215,
+          "mule_count": 44,
+          "normal_pct": 62.41,
+          "suspicious_pct": 31.2,
+          "mule_pct": 6.39,
+          "transition_nodes": 96,
+          "transition_mule_nodes": 7
+        }
+      }
+    },
+    {
+      "name": "Synth_Seed_505",
+      "graph_nodes": 1800,
+      "graph_directed_edges": 3180,
+      "total_transactions": 3435,
+      "cross_bank_edge_share_pct": 47.92,
+      "splits": {
+        "train": {
+          "total_nodes": 1489,
+          "eval_nodes": 588,
+          "edges": 1785,
+          "normal_count": 413,
+          "suspicious_count": 151,
+          "mule_count": 24,
+          "normal_pct": 70.24,
+          "suspicious_pct": 25.68,
+          "mule_pct": 4.08,
+          "transition_nodes": 80,
+          "transition_mule_nodes": 9
+        },
+        "val": {
+          "total_nodes": 1611,
+          "eval_nodes": 641,
+          "edges": 2253,
+          "normal_count": 447,
+          "suspicious_count": 158,
+          "mule_count": 36,
+          "normal_pct": 69.73,
+          "suspicious_pct": 24.65,
+          "mule_pct": 5.62,
+          "transition_nodes": 85,
+          "transition_mule_nodes": 14
+        },
+        "test": {
+          "total_nodes": 1683,
+          "eval_nodes": 667,
+          "edges": 2713,
+          "normal_count": 408,
+          "suspicious_count": 213,
+          "mule_count": 46,
+          "normal_pct": 61.17,
+          "suspicious_pct": 31.93,
+          "mule_pct": 6.9,
+          "transition_nodes": 122,
+          "transition_mule_nodes": 13
+        }
+      }
+    }
+  ],
+  "synthetic_aggregate": {
+    "graph_nodes_mean": 1800.0,
+    "graph_edges_mean": 3192.8,
+    "total_transactions_mean": 3479.2,
+    "cross_bank_edge_share_pct_mean": 48.362,
+    "cross_bank_edge_share_pct_std": 0.8281726873062151,
+    "splits": {
+      "train": {
+        "eval_nodes_mean": 590.0,
+        "eval_nodes_std": 17.13,
+        "edges_mean": 1805.8,
+        "edges_std": 15.06,
+        "normal_count_mean": 416.4,
+        "normal_count_std": 12.12,
+        "suspicious_count_mean": 144.6,
+        "suspicious_count_std": 5.59,
+        "mule_count_mean": 29.0,
+        "mule_count_std": 3.39,
+        "normal_pct_mean": 70.58,
+        "normal_pct_std": 0.41,
+        "mule_pct_mean": 4.91,
+        "mule_pct_std": 0.5,
+        "transition_nodes_mean": 88.6,
+        "transition_nodes_std": 6.11,
+        "transition_mule_nodes_mean": 11.2,
+        "transition_mule_nodes_std": 2.28
+      },
+      "val": {
+        "eval_nodes_mean": 636.4,
+        "eval_nodes_std": 14.88,
+        "edges_mean": 2277.6,
+        "edges_std": 18.11,
+        "normal_count_mean": 430.4,
+        "normal_count_std": 16.21,
+        "suspicious_count_mean": 165.6,
+        "suspicious_count_std": 8.5,
+        "mule_count_mean": 40.4,
+        "mule_count_std": 3.58,
+        "normal_pct_mean": 67.62,
+        "normal_pct_std": 1.5,
+        "mule_pct_mean": 6.35,
+        "mule_pct_std": 0.63,
+        "transition_nodes_mean": 93.8,
+        "transition_nodes_std": 6.06,
+        "transition_mule_nodes_mean": 12.6,
+        "transition_mule_nodes_std": 2.19
+      },
+      "test": {
+        "eval_nodes_mean": 667.0,
+        "eval_nodes_std": 15.51,
+        "edges_mean": 2736.6,
+        "edges_std": 16.29,
+        "normal_count_mean": 404.8,
+        "normal_count_std": 19.99,
+        "suspicious_count_mean": 218.2,
+        "suspicious_count_std": 5.26,
+        "mule_count_mean": 44.0,
+        "mule_count_std": 1.58,
+        "normal_pct_mean": 60.66,
+        "normal_pct_std": 1.63,
+        "mule_pct_mean": 6.6,
+        "mule_pct_std": 0.29,
+        "transition_nodes_mean": 114.2,
+        "transition_nodes_std": 12.54,
+        "transition_mule_nodes_mean": 8.2,
+        "transition_mule_nodes_std": 3.27
+      }
+    }
+  }
+}

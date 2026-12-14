@@ -1,0 +1,79 @@
+{
+  "norm_params_v2": {
+    "max_degree": 36.0,
+    "max_in_degree": 19.0,
+    "max_out_degree": 27.0,
+    "max_tx_count": 160.0,
+    "max_amount": 670549.0,
+    "log_amount_scale": 5.82643,
+    "num_training_nodes": 2960.0
+  },
+  "norm_params_v3": {
+    "feature_names": [
+      "in_tx_1h",
+      "in_tx_6h",
+      "in_tx_24h",
+      "out_tx_1h",
+      "out_tx_6h",
+      "out_tx_24h",
+      "in_amt_24h",
+      "out_amt_24h",
+      "tx_amt_std_24h",
+      "recency_last_in",
+      "recency_last_out",
+      "recency_last_any",
+      "freq_accel_in",
+      "freq_accel_out",
+      "amt_accel",
+      "counterparty_accel",
+      "burst_min_interval_24h",
+      "rapid_in_to_out_ratio_24h",
+      "unique_counterparties_24h",
+      "rapid_forward_streak"
+    ],
+    "max_scales": {
+      "in_tx_1h": 2.8903717578961645,
+      "in_tx_6h": 3.9318256327243257,
+      "in_tx_24h": 4.127134385045092,
+      "out_tx_1h": 2.833213344056216,
+      "out_tx_6h": 3.8066624897703196,
+      "out_tx_24h": 4.060443010546419,
+      "in_amt_24h": 14.786857874159217,
+      "out_amt_24h": 15.093730167663297,
+      "tx_amt_std_24h": 14.093318036694757,
+      "unique_counterparties_24h": 2.9444389791664403,
+      "rapid_forward_streak": 2.302585092994046
+    },
+    "accel_stats": {
+      "freq_accel_in": {
+        "median": 0.9041020475831127,
+        "mean": 0.1467683685079302,
+        "std": 2.3158161172821936,
+        "valid_train_nodes": 807,
+        "imputed_train_nodes": 2153
+      },
+      "freq_accel_out": {
+        "median": 0.9583423773646307,
+        "mean": 0.5141514012711702,
+        "std": 1.963029377191005,
+        "valid_train_nodes": 724,
+        "imputed_train_nodes": 2236
+      },
+      "amt_accel": {
+        "median": 0.4467100358777361,
+        "mean": 0.2239859798154692,
+        "std": 2.7932806227373383,
+        "valid_train_nodes": 1467,
+        "imputed_train_nodes": 1493
+      },
+      "counterparty_accel": {
+        "median": 1.362688760809114,
+        "mean": 1.1233895762311,
+        "std": 1.488521471701463,
+        "valid_train_nodes": 1467,
+        "imputed_train_nodes": 1493
+      }
+    }
+  },
+  "t_cut_train": "2026-09-27T14:38:26.246949"
+}

@@ -1,0 +1,4009 @@
+{
+  "meta": {
+    "command": "python -m novelty.scripts.phase1_audit --data-seeds 101 202 303 404 505",
+    "data_seeds": [
+      101,
+      202,
+      303,
+      404,
+      505
+    ],
+    "n_per_bank": 600,
+    "scale": 1.0,
+    "git": {
+      "commit": "6c7a7b303144d04d010d2c2081ec440ccbe2fe14",
+      "dirty_files": "27"
+    },
+    "environment": {
+      "python": "3.12.7",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+      "cpu_count": 12,
+      "numpy": "2.1.2",
+      "torch": "2.11.0+cpu",
+      "cuda_available": false,
+      "sklearn": "1.8.0",
+      "torch_geometric": "2.8.0.post1"
+    }
+  },
+  "results": [
+    {
+      "seed": 101,
+      "build_seconds": 5.86,
+      "manifest": {
+        "seed": 101,
+        "config": {
+          "n_per_bank": 600,
+          "train_frac": 0.55,
+          "val_frac": 0.7,
+          "test_frac": 0.85,
+          "heldout_instances": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "known_instances_per_pattern": 3,
+          "background": {
+            "days": 56,
+            "scale": 1.0,
+            "start": "2026-03-01 00:00:00",
+            "personal_rate": [
+              0.05,
+              0.3
+            ],
+            "business_rate": [
+              0.3,
+              1.0
+            ],
+            "personal_contacts": [
+              3,
+              8
+            ],
+            "business_suppliers": [
+              3,
+              12
+            ],
+            "same_bank_contact_prob": 0.6,
+            "personal_to_contact_prob": 0.7,
+            "merchant_zipf_exponent": 0.9,
+            "churn_fraction": 0.08,
+            "churn_day_range": [
+              3.0,
+              30.0
+            ]
+          },
+          "lookalikes": {
+            "n_shops": 12,
+            "n_payroll": 5,
+            "n_family": 25,
+            "recurring_fraction": 0.08,
+            "shop_customers_per_day": [
+              3.0,
+              10.0
+            ],
+            "shop_payment": [
+              100,
+              2500
+            ],
+            "payroll_employees": [
+              20,
+              60
+            ],
+            "payroll_periods_days": [
+              7,
+              14,
+              30
+            ],
+            "payroll_pay_gap_s": [
+              2.0,
+              25.0
+            ],
+            "family_size": [
+              3,
+              6
+            ],
+            "family_gap_days": 6.0
+          }
+        },
+        "timeline": {
+          "start": "2026-03-01T00:00:00",
+          "t_train": "2026-03-31T19:12:00",
+          "t_val": "2026-04-09T04:48:00",
+          "t_test": "2026-04-17T14:24:00"
+        },
+        "graphs": {
+          "train": {
+            "nodes": 1800,
+            "edges": 12597,
+            "transactions": 17101,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "0350b280951760a8"
+          },
+          "val": {
+            "nodes": 1800,
+            "edges": 14889,
+            "transactions": 21460,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "3841b751be340897"
+          },
+          "test_known": {
+            "nodes": 1800,
+            "edges": 17201,
+            "transactions": 25895,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "0c6c140b4301c42f"
+          },
+          "test_heldout": {
+            "nodes": 1800,
+            "edges": 17525,
+            "transactions": 26277,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 454,
+            "events_sha256_16": "0c1e4abc93105cd1"
+          },
+          "test_mixed": {
+            "nodes": 1800,
+            "edges": 17588,
+            "transactions": 26349,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 454,
+            "events_sha256_16": "a7307d24604dbdc5"
+          }
+        },
+        "cohort_sizes": {
+          "test_known": 1583,
+          "test_heldout": 1622,
+          "test_mixed": 1625
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_FAMILY": 112,
+          "LOOKALIKE_PAYROLL": 5,
+          "LOOKALIKE_SHOP": 12
+        },
+        "churned_accounts": 128,
+        "known_injection": {
+          "placed": {
+            "MULTI_HOP_CHAIN": 3,
+            "FAN_IN": 3,
+            "FAN_OUT": 3,
+            "RAPID_FORWARDING": 3,
+            "DIAMOND_SPLIT_MERGE": 3,
+            "CIRCULAR_FLOW": 3,
+            "MULE_DISPERSION_AND_SINK": 3
+          },
+          "skipped": {
+            "MULTI_HOP_CHAIN": 0,
+            "FAN_IN": 0,
+            "FAN_OUT": 0,
+            "RAPID_FORWARDING": 0,
+            "DIAMOND_SPLIT_MERGE": 0,
+            "CIRCULAR_FLOW": 0,
+            "MULE_DISPERSION_AND_SINK": 0
+          }
+        },
+        "heldout_injection": {
+          "placed": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "skipped": {
+            "DORMANT_BURST": 0,
+            "PEEL_CHAIN": 0,
+            "SCATTER_GATHER": 0,
+            "SLOW_LAYERING": 0,
+            "MERCHANT_MASK": 0
+          }
+        },
+        "heldout_topology_configs": {
+          "DORMANT_BURST": {
+            "dormant_days": 14.0,
+            "n_mules": [
+              3,
+              6
+            ],
+            "n_sources": [
+              2,
+              4
+            ],
+            "n_collectors": [
+              1,
+              2
+            ],
+            "amount": [
+              20000,
+              150000
+            ],
+            "burst_duration_s": [
+              300.0,
+              1800.0
+            ],
+            "forward_delay_s": [
+              20.0,
+              600.0
+            ],
+            "forward_ratio": [
+              0.85,
+              0.95
+            ],
+            "start_frac": [
+              0.0,
+              0.6
+            ]
+          },
+          "PEEL_CHAIN": {
+            "hops": [
+              6,
+              15
+            ],
+            "peel_fraction": [
+              0.02,
+              0.08
+            ],
+            "hop_delay_s": [
+              150.0,
+              5400.0
+            ],
+            "peel_offset_s": [
+              1.0,
+              45.0
+            ],
+            "n_cashout": [
+              2,
+              3
+            ],
+            "amount": [
+              40000,
+              400000
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SCATTER_GATHER": {
+            "n_scatter": [
+              8,
+              20
+            ],
+            "n_gather": [
+              2,
+              4
+            ],
+            "amount": [
+              200000,
+              900000
+            ],
+            "scatter_spread_s": [
+              60.0,
+              10800.0
+            ],
+            "gather_delay_s": [
+              600.0,
+              21600.0
+            ],
+            "forward_ratio": [
+              0.88,
+              0.97
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SLOW_LAYERING": {
+            "layers": [
+              3,
+              4
+            ],
+            "width": [
+              2,
+              3
+            ],
+            "dwell_s": [
+              21600.0,
+              86400.0
+            ],
+            "chunk_spacing_s": [
+              600.0,
+              5400.0
+            ],
+            "chunk_cap": 49500,
+            "chunks_per_forward": [
+              2,
+              4
+            ],
+            "amount": [
+              120000,
+              600000
+            ],
+            "forward_ratio": [
+              0.95,
+              0.99
+            ],
+            "start_frac": [
+              0.0,
+              0.15
+            ]
+          },
+          "MERCHANT_MASK": {
+            "n_payers": [
+              30,
+              80
+            ],
+            "payment": [
+              200,
+              3000
+            ],
+            "collect_hours": [
+              24.0,
+              72.0
+            ],
+            "forward_delay_s": [
+              3600.0,
+              43200.0
+            ],
+            "forward_ratio": [
+              0.8,
+              0.92
+            ],
+            "n_forward_transfers": [
+              1,
+              2
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          }
+        },
+        "truncation_at_test_cutoff": {
+          "known:MULTI_HOP_CHAIN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_IN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_OUT": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:RAPID_FORWARDING": {
+            "steps": 6,
+            "steps_after_cutoff": 0
+          },
+          "known:DIAMOND_SPLIT_MERGE": {
+            "steps": 12,
+            "steps_after_cutoff": 0
+          },
+          "known:CIRCULAR_FLOW": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:MULE_DISPERSION_AND_SINK": {
+            "steps": 18,
+            "steps_after_cutoff": 0
+          },
+          "heldout:DORMANT_BURST": {
+            "steps": 31,
+            "steps_after_cutoff": 0
+          },
+          "heldout:PEEL_CHAIN": {
+            "steps": 57,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SCATTER_GATHER": {
+            "steps": 52,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SLOW_LAYERING": {
+            "steps": 104,
+            "steps_after_cutoff": 0
+          },
+          "heldout:MERCHANT_MASK": {
+            "steps": 210,
+            "steps_after_cutoff": 0
+          }
+        },
+        "normal_only_assertions": {
+          "train_injected_events": 0,
+          "val_injected_events": 0,
+          "first_injected_event_after_val_cutoff": true
+        },
+        "timings_s": {
+          "world": 0.03,
+          "base_events": 0.96,
+          "injection": 0.02,
+          "graphs": 4.54,
+          "total": 5.85
+        }
+      },
+      "sizes": {
+        "test_known": {
+          "cohort": 1571,
+          "positives": 33,
+          "prevalence": 0.021,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "MULE_DISPERSION_AND_SINK": 3,
+            "MULTI_HOP_CHAIN": 7,
+            "CIRCULAR_FLOW": 3,
+            "RAPID_FORWARDING": 4,
+            "DIAMOND_SPLIT_MERGE": 4,
+            "FAN_IN": 3,
+            "FAN_OUT": 9
+          }
+        },
+        "test_heldout": {
+          "cohort": 1394,
+          "positives": 111,
+          "prevalence": 0.0796,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "SCATTER_GATHER": 30,
+            "MERCHANT_MASK": 8,
+            "PEEL_CHAIN": 30,
+            "SLOW_LAYERING": 26,
+            "DORMANT_BURST": 17
+          }
+        },
+        "test_mixed": {
+          "cohort": 1385,
+          "positives": 144,
+          "prevalence": 0.104,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "MULE_DISPERSION_AND_SINK": 3,
+            "SCATTER_GATHER": 30,
+            "MULTI_HOP_CHAIN": 7,
+            "CIRCULAR_FLOW": 3,
+            "RAPID_FORWARDING": 4,
+            "DIAMOND_SPLIT_MERGE": 4,
+            "MERCHANT_MASK": 8,
+            "PEEL_CHAIN": 30,
+            "SLOW_LAYERING": 26,
+            "DORMANT_BURST": 17,
+            "FAN_IN": 3,
+            "FAN_OUT": 9
+          }
+        }
+      },
+      "normal_only": {
+        "train": {
+          "transactions": 17101,
+          "non_normal_ids": 0
+        },
+        "val": {
+          "transactions": 21460,
+          "non_normal_ids": 0
+        }
+      },
+      "rule_visibility_test_mixed": {
+        "NEG ordinary normal": {
+          "SUSPICIOUS": 789,
+          "MULE": 303,
+          "NORMAL": 22
+        },
+        "NEG lookalike:LOOKALIKE_FAMILY": {
+          "SUSPICIOUS": 73,
+          "MULE": 36,
+          "NORMAL": 1
+        },
+        "known:MULE_DISPERSION_AND_SINK": {
+          "MULE": 2,
+          "SUSPICIOUS": 1
+        },
+        "heldout:SCATTER_GATHER": {
+          "SUSPICIOUS": 20,
+          "MULE": 9,
+          "NORMAL": 1
+        },
+        "known:MULTI_HOP_CHAIN": {
+          "MULE": 4,
+          "SUSPICIOUS": 3
+        },
+        "known:CIRCULAR_FLOW": {
+          "SUSPICIOUS": 2,
+          "MULE": 1
+        },
+        "NEG lookalike:LOOKALIKE_PAYROLL": {
+          "MULE": 5
+        },
+        "known:RAPID_FORWARDING": {
+          "MULE": 3,
+          "SUSPICIOUS": 1
+        },
+        "known:DIAMOND_SPLIT_MERGE": {
+          "SUSPICIOUS": 3,
+          "MULE": 1
+        },
+        "heldout:MERCHANT_MASK": {
+          "SUSPICIOUS": 3,
+          "MULE": 5
+        },
+        "NEG lookalike:LOOKALIKE_SHOP": {
+          "MULE": 12
+        },
+        "heldout:PEEL_CHAIN": {
+          "MULE": 14,
+          "SUSPICIOUS": 15,
+          "NORMAL": 1
+        },
+        "heldout:SLOW_LAYERING": {
+          "MULE": 14,
+          "SUSPICIOUS": 12
+        },
+        "heldout:DORMANT_BURST": {
+          "SUSPICIOUS": 13,
+          "NORMAL": 3,
+          "MULE": 1
+        },
+        "known:FAN_IN": {
+          "MULE": 3
+        },
+        "known:FAN_OUT": {
+          "SUSPICIOUS": 5,
+          "MULE": 4
+        }
+      },
+      "rule_labels_on_normal_only_train_graph": {
+        "all_nodes": {
+          "SUSPICIOUS": 1326,
+          "NORMAL": 214,
+          "MULE": 260
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_SHOP": {
+            "MULE": 12
+          },
+          "LOOKALIKE_PAYROLL": {
+            "MULE": 5
+          },
+          "LOOKALIKE_FAMILY": {
+            "SUSPICIOUS": 94,
+            "NORMAL": 10,
+            "MULE": 8
+          }
+        }
+      },
+      "features": {
+        "node": {
+          "behavioural_risk_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "avg_tx_amount": {
+            "train_mean": 0.7324530555555556,
+            "train_std": 0.0939692367668934,
+            "train_zero_frac": 0.0016666666666666668,
+            "constant": false,
+            "smd_known": -0.27608466504130036,
+            "smd_heldout": 0.21754235994020207
+          },
+          "total_tx_count": {
+            "train_mean": 0.038621072222222226,
+            "train_std": 0.061747238446709374,
+            "train_zero_frac": 0.0016666666666666668,
+            "constant": false,
+            "smd_known": -0.059749525570125674,
+            "smd_heldout": 0.07490951973531287
+          },
+          "sent_count": {
+            "train_mean": 0.03862231666666667,
+            "train_std": 0.034241944584249784,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": -0.01010233614466839,
+            "smd_heldout": 0.10420698755613078
+          },
+          "received_count": {
+            "train_mean": 0.03740279999999999,
+            "train_std": 0.09056065594668214,
+            "train_zero_frac": 0.05611111111111111,
+            "constant": false,
+            "smd_known": -0.06673758054457034,
+            "smd_heldout": 0.07767734487281383
+          },
+          "unique_sender_count": {
+            "train_mean": 0.3963888888888889,
+            "train_std": 0.30065348065854614,
+            "train_zero_frac": 0.05611111111111111,
+            "constant": false,
+            "smd_known": 0.2552572880605117,
+            "smd_heldout": 0.18077454744575192
+          },
+          "unique_recipient_count": {
+            "train_mean": 0.6208333333333333,
+            "train_std": 0.2697001936307136,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.2151786491918603,
+            "smd_heldout": -0.031335666553375864
+          },
+          "fan_in_score": {
+            "train_mean": 0.01817660555555556,
+            "train_std": 0.05836875062984352,
+            "train_zero_frac": 0.05611111111111111,
+            "constant": false,
+            "smd_known": -0.09641041830312856,
+            "smd_heldout": 0.039579139362204446
+          },
+          "fan_out_score": {
+            "train_mean": 0.09331114444444444,
+            "train_std": 0.0671500586689677,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.07260904542468574,
+            "smd_heldout": 0.12698335453365037
+          },
+          "short_dwell_count": {
+            "train_mean": 0.00488888888888889,
+            "train_std": 0.03364007016918446,
+            "train_zero_frac": 0.9777777777777777,
+            "constant": false,
+            "smd_known": 8.240537456637481,
+            "smd_heldout": 0.2414843883190034
+          },
+          "amount_split_flag": {
+            "train_mean": 0.895,
+            "train_std": 0.30655342111938666,
+            "train_zero_frac": 0.105,
+            "constant": false,
+            "smd_known": 0.13861159673129372,
+            "smd_heldout": -0.32509206320462725
+          },
+          "cross_bank_tx_count": {
+            "train_mean": 0.5606666666666666,
+            "train_std": 0.31396673567610806,
+            "train_zero_frac": 0.022222222222222223,
+            "constant": false,
+            "smd_known": 0.4052008472128624,
+            "smd_heldout": 0.13515211159692833
+          },
+          "is_monitored": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "degree_centrality": {
+            "train_mean": 0.0077804388888888885,
+            "train_std": 0.013590359425246138,
+            "train_zero_frac": 0.0016666666666666668,
+            "constant": false,
+            "smd_known": -0.06948542859969185,
+            "smd_heldout": 0.053246632651452394
+          },
+          "in_degree": {
+            "train_mean": 0.01762943888888889,
+            "train_std": 0.05660408883313642,
+            "train_zero_frac": 0.05611111111111111,
+            "constant": false,
+            "smd_known": -0.09606076795491124,
+            "smd_heldout": 0.03871465786380868
+          },
+          "out_degree": {
+            "train_mean": 0.017627894444444445,
+            "train_std": 0.012685590988728214,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.0726769152330269,
+            "smd_heldout": 0.12702212229339066
+          },
+          "pagerank_score": {
+            "train_mean": 0.02760996666666667,
+            "train_std": 0.060950935310470106,
+            "train_zero_frac": 0.0,
+            "constant": false,
+            "smd_known": -0.13016830505153093,
+            "smd_heldout": -0.007433985257680928
+          },
+          "risk_propagation_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "bank_sbi": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.4714045207910318,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": 0.377790133301037,
+            "smd_heldout": -0.0069651997759296235
+          },
+          "bank_axis": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.1406412334233806,
+            "smd_heldout": -0.10777587895156383
+          },
+          "bank_iob": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.2391689575582217,
+            "smd_heldout": 0.11606500126172753
+          },
+          "has_cycle": {
+            "train_mean": 0.92,
+            "train_std": 0.2712931993250107,
+            "train_zero_frac": 0.08,
+            "constant": false,
+            "smd_known": 0.12448618188538457,
+            "smd_heldout": 0.12448618188538457
+          }
+        },
+        "edge": {
+          "norm_amt": {
+            "train_mean": 0.6770111336032388,
+            "train_std": 0.17784940661764156,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "norm_dwell": {
+            "train_mean": 0.9805166492021911,
+            "train_std": 0.11491338093462697,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "is_cross": {
+            "train_mean": 0.557513693736604,
+            "train_std": 0.49668116033605714,
+            "train_zero_frac": 0.442486306263396,
+            "constant": false
+          },
+          "type_upi": {
+            "train_mean": 0.5183773914424069,
+            "train_std": 0.49966215734611374,
+            "train_zero_frac": 0.4816226085575931,
+            "constant": false
+          },
+          "type_imps": {
+            "train_mean": 0.1741684528062237,
+            "train_std": 0.3792542720304017,
+            "train_zero_frac": 0.8258315471937763,
+            "constant": false
+          },
+          "type_neft": {
+            "train_mean": 0.14543145193299992,
+            "train_std": 0.35253530989343385,
+            "train_zero_frac": 0.8545685480670001,
+            "constant": false
+          },
+          "tx_risk_est": {
+            "train_mean": 0.6771307731999683,
+            "train_std": 0.17793347128085144,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "rapid_fwd": {
+            "train_mean": 0.0007938398031277288,
+            "train_std": 0.028163977373494294,
+            "train_zero_frac": 0.9992061601968723,
+            "constant": false
+          },
+          "recip_new": {
+            "train_mean": 1.0,
+            "train_std": 0.0,
+            "train_zero_frac": 0.0,
+            "constant": true
+          },
+          "hour_norm": {
+            "train_mean": 0.6059657878860046,
+            "train_std": 0.21950610123728354,
+            "train_zero_frac": 0.008573469873779471,
+            "constant": false
+          }
+        },
+        "train_graph": {
+          "nodes": 1800,
+          "edges": 12597
+        }
+      },
+      "total_seconds": 8.74
+    },
+    {
+      "seed": 202,
+      "build_seconds": 5.93,
+      "manifest": {
+        "seed": 202,
+        "config": {
+          "n_per_bank": 600,
+          "train_frac": 0.55,
+          "val_frac": 0.7,
+          "test_frac": 0.85,
+          "heldout_instances": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "known_instances_per_pattern": 3,
+          "background": {
+            "days": 56,
+            "scale": 1.0,
+            "start": "2026-03-01 00:00:00",
+            "personal_rate": [
+              0.05,
+              0.3
+            ],
+            "business_rate": [
+              0.3,
+              1.0
+            ],
+            "personal_contacts": [
+              3,
+              8
+            ],
+            "business_suppliers": [
+              3,
+              12
+            ],
+            "same_bank_contact_prob": 0.6,
+            "personal_to_contact_prob": 0.7,
+            "merchant_zipf_exponent": 0.9,
+            "churn_fraction": 0.08,
+            "churn_day_range": [
+              3.0,
+              30.0
+            ]
+          },
+          "lookalikes": {
+            "n_shops": 12,
+            "n_payroll": 5,
+            "n_family": 25,
+            "recurring_fraction": 0.08,
+            "shop_customers_per_day": [
+              3.0,
+              10.0
+            ],
+            "shop_payment": [
+              100,
+              2500
+            ],
+            "payroll_employees": [
+              20,
+              60
+            ],
+            "payroll_periods_days": [
+              7,
+              14,
+              30
+            ],
+            "payroll_pay_gap_s": [
+              2.0,
+              25.0
+            ],
+            "family_size": [
+              3,
+              6
+            ],
+            "family_gap_days": 6.0
+          }
+        },
+        "timeline": {
+          "start": "2026-03-01T00:00:00",
+          "t_train": "2026-03-31T19:12:00",
+          "t_val": "2026-04-09T04:48:00",
+          "t_test": "2026-04-17T14:24:00"
+        },
+        "graphs": {
+          "train": {
+            "nodes": 1800,
+            "edges": 12333,
+            "transactions": 17114,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "1e121837eb6f06fb"
+          },
+          "val": {
+            "nodes": 1800,
+            "edges": 14571,
+            "transactions": 21502,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "1ca506498abe0193"
+          },
+          "test_known": {
+            "nodes": 1800,
+            "edges": 16825,
+            "transactions": 26014,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "eee49b7d3e5faaca"
+          },
+          "test_heldout": {
+            "nodes": 1800,
+            "edges": 17122,
+            "transactions": 26360,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 418,
+            "events_sha256_16": "710595bb5a3a68d8"
+          },
+          "test_mixed": {
+            "nodes": 1800,
+            "edges": 17189,
+            "transactions": 26432,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 418,
+            "events_sha256_16": "08e77c1aeaeae0f1"
+          }
+        },
+        "cohort_sizes": {
+          "test_known": 1586,
+          "test_heldout": 1622,
+          "test_mixed": 1623
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_FAMILY": 111,
+          "LOOKALIKE_PAYROLL": 5,
+          "LOOKALIKE_SHOP": 12
+        },
+        "churned_accounts": 128,
+        "known_injection": {
+          "placed": {
+            "MULTI_HOP_CHAIN": 3,
+            "FAN_IN": 3,
+            "FAN_OUT": 3,
+            "RAPID_FORWARDING": 3,
+            "DIAMOND_SPLIT_MERGE": 3,
+            "CIRCULAR_FLOW": 3,
+            "MULE_DISPERSION_AND_SINK": 3
+          },
+          "skipped": {
+            "MULTI_HOP_CHAIN": 0,
+            "FAN_IN": 0,
+            "FAN_OUT": 0,
+            "RAPID_FORWARDING": 0,
+            "DIAMOND_SPLIT_MERGE": 0,
+            "CIRCULAR_FLOW": 0,
+            "MULE_DISPERSION_AND_SINK": 0
+          }
+        },
+        "heldout_injection": {
+          "placed": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "skipped": {
+            "DORMANT_BURST": 0,
+            "PEEL_CHAIN": 0,
+            "SCATTER_GATHER": 0,
+            "SLOW_LAYERING": 0,
+            "MERCHANT_MASK": 0
+          }
+        },
+        "heldout_topology_configs": {
+          "DORMANT_BURST": {
+            "dormant_days": 14.0,
+            "n_mules": [
+              3,
+              6
+            ],
+            "n_sources": [
+              2,
+              4
+            ],
+            "n_collectors": [
+              1,
+              2
+            ],
+            "amount": [
+              20000,
+              150000
+            ],
+            "burst_duration_s": [
+              300.0,
+              1800.0
+            ],
+            "forward_delay_s": [
+              20.0,
+              600.0
+            ],
+            "forward_ratio": [
+              0.85,
+              0.95
+            ],
+            "start_frac": [
+              0.0,
+              0.6
+            ]
+          },
+          "PEEL_CHAIN": {
+            "hops": [
+              6,
+              15
+            ],
+            "peel_fraction": [
+              0.02,
+              0.08
+            ],
+            "hop_delay_s": [
+              150.0,
+              5400.0
+            ],
+            "peel_offset_s": [
+              1.0,
+              45.0
+            ],
+            "n_cashout": [
+              2,
+              3
+            ],
+            "amount": [
+              40000,
+              400000
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SCATTER_GATHER": {
+            "n_scatter": [
+              8,
+              20
+            ],
+            "n_gather": [
+              2,
+              4
+            ],
+            "amount": [
+              200000,
+              900000
+            ],
+            "scatter_spread_s": [
+              60.0,
+              10800.0
+            ],
+            "gather_delay_s": [
+              600.0,
+              21600.0
+            ],
+            "forward_ratio": [
+              0.88,
+              0.97
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SLOW_LAYERING": {
+            "layers": [
+              3,
+              4
+            ],
+            "width": [
+              2,
+              3
+            ],
+            "dwell_s": [
+              21600.0,
+              86400.0
+            ],
+            "chunk_spacing_s": [
+              600.0,
+              5400.0
+            ],
+            "chunk_cap": 49500,
+            "chunks_per_forward": [
+              2,
+              4
+            ],
+            "amount": [
+              120000,
+              600000
+            ],
+            "forward_ratio": [
+              0.95,
+              0.99
+            ],
+            "start_frac": [
+              0.0,
+              0.15
+            ]
+          },
+          "MERCHANT_MASK": {
+            "n_payers": [
+              30,
+              80
+            ],
+            "payment": [
+              200,
+              3000
+            ],
+            "collect_hours": [
+              24.0,
+              72.0
+            ],
+            "forward_delay_s": [
+              3600.0,
+              43200.0
+            ],
+            "forward_ratio": [
+              0.8,
+              0.92
+            ],
+            "n_forward_transfers": [
+              1,
+              2
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          }
+        },
+        "truncation_at_test_cutoff": {
+          "known:MULTI_HOP_CHAIN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_IN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_OUT": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:RAPID_FORWARDING": {
+            "steps": 6,
+            "steps_after_cutoff": 0
+          },
+          "known:DIAMOND_SPLIT_MERGE": {
+            "steps": 12,
+            "steps_after_cutoff": 0
+          },
+          "known:CIRCULAR_FLOW": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:MULE_DISPERSION_AND_SINK": {
+            "steps": 18,
+            "steps_after_cutoff": 0
+          },
+          "heldout:DORMANT_BURST": {
+            "steps": 30,
+            "steps_after_cutoff": 0
+          },
+          "heldout:PEEL_CHAIN": {
+            "steps": 49,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SCATTER_GATHER": {
+            "steps": 46,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SLOW_LAYERING": {
+            "steps": 83,
+            "steps_after_cutoff": 0
+          },
+          "heldout:MERCHANT_MASK": {
+            "steps": 210,
+            "steps_after_cutoff": 0
+          }
+        },
+        "normal_only_assertions": {
+          "train_injected_events": 0,
+          "val_injected_events": 0,
+          "first_injected_event_after_val_cutoff": true
+        },
+        "timings_s": {
+          "world": 0.02,
+          "base_events": 0.8,
+          "injection": 0.01,
+          "graphs": 4.78,
+          "total": 5.92
+        }
+      },
+      "sizes": {
+        "test_known": {
+          "cohort": 1574,
+          "positives": 39,
+          "prevalence": 0.0248,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "RAPID_FORWARDING": 4,
+            "DIAMOND_SPLIT_MERGE": 7,
+            "FAN_OUT": 9,
+            "MULTI_HOP_CHAIN": 9,
+            "MULE_DISPERSION_AND_SINK": 3,
+            "FAN_IN": 3,
+            "CIRCULAR_FLOW": 4
+          }
+        },
+        "test_heldout": {
+          "cohort": 1394,
+          "positives": 99,
+          "prevalence": 0.071,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "DORMANT_BURST": 15,
+            "PEEL_CHAIN": 26,
+            "SLOW_LAYERING": 21,
+            "SCATTER_GATHER": 29,
+            "MERCHANT_MASK": 8
+          }
+        },
+        "test_mixed": {
+          "cohort": 1383,
+          "positives": 138,
+          "prevalence": 0.0998,
+          "lookalike_in_cohort": 127,
+          "positives_by_topology": {
+            "RAPID_FORWARDING": 4,
+            "DIAMOND_SPLIT_MERGE": 7,
+            "FAN_OUT": 9,
+            "MULTI_HOP_CHAIN": 9,
+            "MULE_DISPERSION_AND_SINK": 3,
+            "FAN_IN": 3,
+            "DORMANT_BURST": 15,
+            "PEEL_CHAIN": 26,
+            "CIRCULAR_FLOW": 4,
+            "SLOW_LAYERING": 21,
+            "SCATTER_GATHER": 29,
+            "MERCHANT_MASK": 8
+          }
+        }
+      },
+      "normal_only": {
+        "train": {
+          "transactions": 17114,
+          "non_normal_ids": 0
+        },
+        "val": {
+          "transactions": 21502,
+          "non_normal_ids": 0
+        }
+      },
+      "rule_visibility_test_mixed": {
+        "NEG ordinary normal": {
+          "SUSPICIOUS": 801,
+          "MULE": 292,
+          "NORMAL": 25
+        },
+        "known:RAPID_FORWARDING": {
+          "MULE": 2,
+          "SUSPICIOUS": 2
+        },
+        "known:DIAMOND_SPLIT_MERGE": {
+          "SUSPICIOUS": 3,
+          "MULE": 4
+        },
+        "known:FAN_OUT": {
+          "SUSPICIOUS": 5,
+          "MULE": 4
+        },
+        "NEG lookalike:LOOKALIKE_FAMILY": {
+          "SUSPICIOUS": 81,
+          "MULE": 28,
+          "NORMAL": 1
+        },
+        "known:MULTI_HOP_CHAIN": {
+          "MULE": 6,
+          "SUSPICIOUS": 3
+        },
+        "known:MULE_DISPERSION_AND_SINK": {
+          "MULE": 3
+        },
+        "known:FAN_IN": {
+          "SUSPICIOUS": 2,
+          "MULE": 1
+        },
+        "heldout:DORMANT_BURST": {
+          "SUSPICIOUS": 12,
+          "NORMAL": 1,
+          "MULE": 2
+        },
+        "heldout:PEEL_CHAIN": {
+          "MULE": 7,
+          "SUSPICIOUS": 19
+        },
+        "known:CIRCULAR_FLOW": {
+          "MULE": 3,
+          "SUSPICIOUS": 1
+        },
+        "NEG lookalike:LOOKALIKE_PAYROLL": {
+          "MULE": 5
+        },
+        "heldout:SLOW_LAYERING": {
+          "MULE": 9,
+          "SUSPICIOUS": 12
+        },
+        "heldout:SCATTER_GATHER": {
+          "MULE": 14,
+          "SUSPICIOUS": 15
+        },
+        "NEG lookalike:LOOKALIKE_SHOP": {
+          "MULE": 12
+        },
+        "heldout:MERCHANT_MASK": {
+          "SUSPICIOUS": 4,
+          "MULE": 4
+        }
+      },
+      "rule_labels_on_normal_only_train_graph": {
+        "all_nodes": {
+          "SUSPICIOUS": 1303,
+          "MULE": 257,
+          "NORMAL": 240
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_SHOP": {
+            "MULE": 11,
+            "SUSPICIOUS": 1
+          },
+          "LOOKALIKE_PAYROLL": {
+            "MULE": 5
+          },
+          "LOOKALIKE_FAMILY": {
+            "SUSPICIOUS": 98,
+            "NORMAL": 5,
+            "MULE": 8
+          }
+        }
+      },
+      "features": {
+        "node": {
+          "behavioural_risk_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "avg_tx_amount": {
+            "train_mean": 0.7353836777777778,
+            "train_std": 0.09427438919998106,
+            "train_zero_frac": 0.002777777777777778,
+            "constant": false,
+            "smd_known": -0.07114202740581643,
+            "smd_heldout": 0.19363651051327893
+          },
+          "total_tx_count": {
+            "train_mean": 0.0363583,
+            "train_std": 0.05755505983161786,
+            "train_zero_frac": 0.002777777777777778,
+            "constant": false,
+            "smd_known": 0.28045508514511175,
+            "smd_heldout": 0.05550498417649688
+          },
+          "sent_count": {
+            "train_mean": 0.03632413888888889,
+            "train_std": 0.04204408575838566,
+            "train_zero_frac": 0.007222222222222222,
+            "constant": false,
+            "smd_known": -0.1483994772844897,
+            "smd_heldout": -0.04695659279795132
+          },
+          "received_count": {
+            "train_mean": 0.03569368333333333,
+            "train_std": 0.08243527581913886,
+            "train_zero_frac": 0.06388888888888888,
+            "constant": false,
+            "smd_known": 0.18587482458472343,
+            "smd_heldout": 0.10749867434637966
+          },
+          "unique_sender_count": {
+            "train_mean": 0.3938888888888889,
+            "train_std": 0.301986734235663,
+            "train_zero_frac": 0.06388888888888888,
+            "constant": false,
+            "smd_known": 0.4844485933187217,
+            "smd_heldout": 0.320292211397935
+          },
+          "unique_recipient_count": {
+            "train_mean": 0.6097777777777778,
+            "train_std": 0.2638264487532067,
+            "train_zero_frac": 0.007222222222222222,
+            "constant": false,
+            "smd_known": 0.040476870790526365,
+            "smd_heldout": 0.023136841460586983
+          },
+          "fan_in_score": {
+            "train_mean": 0.017045038888888888,
+            "train_std": 0.052233301516674414,
+            "train_zero_frac": 0.06388888888888888,
+            "constant": false,
+            "smd_known": 0.49855315060165406,
+            "smd_heldout": 0.15002040493291952
+          },
+          "fan_out_score": {
+            "train_mean": 0.0867297611111111,
+            "train_std": 0.06316013676625329,
+            "train_zero_frac": 0.007222222222222222,
+            "constant": false,
+            "smd_known": -0.08198511052765822,
+            "smd_heldout": 0.029948034963847216
+          },
+          "short_dwell_count": {
+            "train_mean": 0.004222222222222223,
+            "train_std": 0.0309830698492572,
+            "train_zero_frac": 0.9805555555555555,
+            "constant": false,
+            "smd_known": 7.951522985171518,
+            "smd_heldout": 0.790320910487749
+          },
+          "amount_split_flag": {
+            "train_mean": 0.8827777777777778,
+            "train_std": 0.3216848968159776,
+            "train_zero_frac": 0.11722222222222223,
+            "constant": false,
+            "smd_known": 0.13148552787298035,
+            "smd_heldout": 0.05333517159334619
+          },
+          "cross_bank_tx_count": {
+            "train_mean": 0.5556111111111112,
+            "train_std": 0.31330082081122557,
+            "train_zero_frac": 0.02388888888888889,
+            "constant": false,
+            "smd_known": 0.6224140185992865,
+            "smd_heldout": 0.27226212689970586
+          },
+          "is_monitored": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "degree_centrality": {
+            "train_mean": 0.0076172,
+            "train_std": 0.012834677191283169,
+            "train_zero_frac": 0.002777777777777778,
+            "constant": false,
+            "smd_known": 0.6300754045380441,
+            "smd_heldout": 0.13867277355061017
+          },
+          "in_degree": {
+            "train_mean": 0.016311922222222223,
+            "train_std": 0.0499952966251666,
+            "train_zero_frac": 0.06388888888888888,
+            "constant": false,
+            "smd_known": 0.5245496299664487,
+            "smd_heldout": 0.15005343605094912
+          },
+          "out_degree": {
+            "train_mean": 0.016313194444444443,
+            "train_std": 0.011880825479456488,
+            "train_zero_frac": 0.007222222222222222,
+            "constant": false,
+            "smd_known": -0.0820100370133362,
+            "smd_heldout": 0.029923133309668608
+          },
+          "pagerank_score": {
+            "train_mean": 0.027553427777777778,
+            "train_std": 0.05859246012998321,
+            "train_zero_frac": 0.0,
+            "constant": false,
+            "smd_known": 0.3072848879261251,
+            "smd_heldout": 0.040341676396913544
+          },
+          "risk_propagation_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "bank_sbi": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.4714045207910318,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": 0.18070106849214362,
+            "smd_heldout": 0.01654305556618208
+          },
+          "bank_axis": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.0568720634631191,
+            "smd_heldout": -0.08816127278929307
+          },
+          "bank_iob": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.12211260498478245,
+            "smd_heldout": 0.07145170544720325
+          },
+          "has_cycle": {
+            "train_mean": 0.9122222222222223,
+            "train_std": 0.28297144645029615,
+            "train_zero_frac": 0.08777777777777777,
+            "constant": false,
+            "smd_known": 0.11261065411536245,
+            "smd_heldout": 0.11261065411536245
+          }
+        },
+        "edge": {
+          "norm_amt": {
+            "train_mean": 0.6828519078894025,
+            "train_std": 0.1762276330304816,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "norm_dwell": {
+            "train_mean": 0.9788333998216169,
+            "train_std": 0.11748173793715659,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "is_cross": {
+            "train_mean": 0.5448795913403065,
+            "train_std": 0.49798174894380126,
+            "train_zero_frac": 0.4551204086596935,
+            "constant": false
+          },
+          "type_upi": {
+            "train_mean": 0.5003648747263439,
+            "train_std": 0.4999998668664164,
+            "train_zero_frac": 0.49963512527365606,
+            "constant": false
+          },
+          "type_imps": {
+            "train_mean": 0.18357252898726992,
+            "train_std": 0.3871351903256636,
+            "train_zero_frac": 0.81642747101273,
+            "constant": false
+          },
+          "type_neft": {
+            "train_mean": 0.14919322143841726,
+            "train_std": 0.3562788291706997,
+            "train_zero_frac": 0.8508067785615827,
+            "constant": false
+          },
+          "tx_risk_est": {
+            "train_mean": 0.6829780337306413,
+            "train_std": 0.17634395341029374,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "rapid_fwd": {
+            "train_mean": 0.0007297494526879105,
+            "train_std": 0.02700401670907889,
+            "train_zero_frac": 0.9992702505473121,
+            "constant": false
+          },
+          "recip_new": {
+            "train_mean": 1.0,
+            "train_std": 0.0,
+            "train_zero_frac": 0.0,
+            "constant": true
+          },
+          "hour_norm": {
+            "train_mean": 0.6052409729992702,
+            "train_std": 0.215284114145356,
+            "train_zero_frac": 0.005189329441336253,
+            "constant": false
+          }
+        },
+        "train_graph": {
+          "nodes": 1800,
+          "edges": 12333
+        }
+      },
+      "total_seconds": 8.78
+    },
+    {
+      "seed": 303,
+      "build_seconds": 5.59,
+      "manifest": {
+        "seed": 303,
+        "config": {
+          "n_per_bank": 600,
+          "train_frac": 0.55,
+          "val_frac": 0.7,
+          "test_frac": 0.85,
+          "heldout_instances": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "known_instances_per_pattern": 3,
+          "background": {
+            "days": 56,
+            "scale": 1.0,
+            "start": "2026-03-01 00:00:00",
+            "personal_rate": [
+              0.05,
+              0.3
+            ],
+            "business_rate": [
+              0.3,
+              1.0
+            ],
+            "personal_contacts": [
+              3,
+              8
+            ],
+            "business_suppliers": [
+              3,
+              12
+            ],
+            "same_bank_contact_prob": 0.6,
+            "personal_to_contact_prob": 0.7,
+            "merchant_zipf_exponent": 0.9,
+            "churn_fraction": 0.08,
+            "churn_day_range": [
+              3.0,
+              30.0
+            ]
+          },
+          "lookalikes": {
+            "n_shops": 12,
+            "n_payroll": 5,
+            "n_family": 25,
+            "recurring_fraction": 0.08,
+            "shop_customers_per_day": [
+              3.0,
+              10.0
+            ],
+            "shop_payment": [
+              100,
+              2500
+            ],
+            "payroll_employees": [
+              20,
+              60
+            ],
+            "payroll_periods_days": [
+              7,
+              14,
+              30
+            ],
+            "payroll_pay_gap_s": [
+              2.0,
+              25.0
+            ],
+            "family_size": [
+              3,
+              6
+            ],
+            "family_gap_days": 6.0
+          }
+        },
+        "timeline": {
+          "start": "2026-03-01T00:00:00",
+          "t_train": "2026-03-31T19:12:00",
+          "t_val": "2026-04-09T04:48:00",
+          "t_test": "2026-04-17T14:24:00"
+        },
+        "graphs": {
+          "train": {
+            "nodes": 1800,
+            "edges": 12074,
+            "transactions": 16560,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "507d6217721487aa"
+          },
+          "val": {
+            "nodes": 1800,
+            "edges": 14229,
+            "transactions": 20535,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "478ac759bd2a5375"
+          },
+          "test_known": {
+            "nodes": 1800,
+            "edges": 16282,
+            "transactions": 24715,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "59bba5f1a3b061f1"
+          },
+          "test_heldout": {
+            "nodes": 1800,
+            "edges": 16619,
+            "transactions": 25122,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 479,
+            "events_sha256_16": "fd7b669c6c6c6c74"
+          },
+          "test_mixed": {
+            "nodes": 1800,
+            "edges": 16687,
+            "transactions": 25194,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 479,
+            "events_sha256_16": "90554872580734fd"
+          }
+        },
+        "cohort_sizes": {
+          "test_known": 1577,
+          "test_heldout": 1623,
+          "test_mixed": 1625
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_FAMILY": 114,
+          "LOOKALIKE_PAYROLL": 5,
+          "LOOKALIKE_SHOP": 12
+        },
+        "churned_accounts": 127,
+        "known_injection": {
+          "placed": {
+            "MULTI_HOP_CHAIN": 3,
+            "FAN_IN": 3,
+            "FAN_OUT": 3,
+            "RAPID_FORWARDING": 3,
+            "DIAMOND_SPLIT_MERGE": 3,
+            "CIRCULAR_FLOW": 3,
+            "MULE_DISPERSION_AND_SINK": 3
+          },
+          "skipped": {
+            "MULTI_HOP_CHAIN": 0,
+            "FAN_IN": 0,
+            "FAN_OUT": 0,
+            "RAPID_FORWARDING": 0,
+            "DIAMOND_SPLIT_MERGE": 0,
+            "CIRCULAR_FLOW": 0,
+            "MULE_DISPERSION_AND_SINK": 0
+          }
+        },
+        "heldout_injection": {
+          "placed": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "skipped": {
+            "DORMANT_BURST": 0,
+            "PEEL_CHAIN": 0,
+            "SCATTER_GATHER": 0,
+            "SLOW_LAYERING": 0,
+            "MERCHANT_MASK": 0
+          }
+        },
+        "heldout_topology_configs": {
+          "DORMANT_BURST": {
+            "dormant_days": 14.0,
+            "n_mules": [
+              3,
+              6
+            ],
+            "n_sources": [
+              2,
+              4
+            ],
+            "n_collectors": [
+              1,
+              2
+            ],
+            "amount": [
+              20000,
+              150000
+            ],
+            "burst_duration_s": [
+              300.0,
+              1800.0
+            ],
+            "forward_delay_s": [
+              20.0,
+              600.0
+            ],
+            "forward_ratio": [
+              0.85,
+              0.95
+            ],
+            "start_frac": [
+              0.0,
+              0.6
+            ]
+          },
+          "PEEL_CHAIN": {
+            "hops": [
+              6,
+              15
+            ],
+            "peel_fraction": [
+              0.02,
+              0.08
+            ],
+            "hop_delay_s": [
+              150.0,
+              5400.0
+            ],
+            "peel_offset_s": [
+              1.0,
+              45.0
+            ],
+            "n_cashout": [
+              2,
+              3
+            ],
+            "amount": [
+              40000,
+              400000
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SCATTER_GATHER": {
+            "n_scatter": [
+              8,
+              20
+            ],
+            "n_gather": [
+              2,
+              4
+            ],
+            "amount": [
+              200000,
+              900000
+            ],
+            "scatter_spread_s": [
+              60.0,
+              10800.0
+            ],
+            "gather_delay_s": [
+              600.0,
+              21600.0
+            ],
+            "forward_ratio": [
+              0.88,
+              0.97
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SLOW_LAYERING": {
+            "layers": [
+              3,
+              4
+            ],
+            "width": [
+              2,
+              3
+            ],
+            "dwell_s": [
+              21600.0,
+              86400.0
+            ],
+            "chunk_spacing_s": [
+              600.0,
+              5400.0
+            ],
+            "chunk_cap": 49500,
+            "chunks_per_forward": [
+              2,
+              4
+            ],
+            "amount": [
+              120000,
+              600000
+            ],
+            "forward_ratio": [
+              0.95,
+              0.99
+            ],
+            "start_frac": [
+              0.0,
+              0.15
+            ]
+          },
+          "MERCHANT_MASK": {
+            "n_payers": [
+              30,
+              80
+            ],
+            "payment": [
+              200,
+              3000
+            ],
+            "collect_hours": [
+              24.0,
+              72.0
+            ],
+            "forward_delay_s": [
+              3600.0,
+              43200.0
+            ],
+            "forward_ratio": [
+              0.8,
+              0.92
+            ],
+            "n_forward_transfers": [
+              1,
+              2
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          }
+        },
+        "truncation_at_test_cutoff": {
+          "known:MULTI_HOP_CHAIN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_IN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_OUT": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:RAPID_FORWARDING": {
+            "steps": 6,
+            "steps_after_cutoff": 0
+          },
+          "known:DIAMOND_SPLIT_MERGE": {
+            "steps": 12,
+            "steps_after_cutoff": 0
+          },
+          "known:CIRCULAR_FLOW": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:MULE_DISPERSION_AND_SINK": {
+            "steps": 18,
+            "steps_after_cutoff": 0
+          },
+          "heldout:DORMANT_BURST": {
+            "steps": 32,
+            "steps_after_cutoff": 0
+          },
+          "heldout:PEEL_CHAIN": {
+            "steps": 71,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SCATTER_GATHER": {
+            "steps": 50,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SLOW_LAYERING": {
+            "steps": 100,
+            "steps_after_cutoff": 0
+          },
+          "heldout:MERCHANT_MASK": {
+            "steps": 226,
+            "steps_after_cutoff": 0
+          }
+        },
+        "normal_only_assertions": {
+          "train_injected_events": 0,
+          "val_injected_events": 0,
+          "first_injected_event_after_val_cutoff": true
+        },
+        "timings_s": {
+          "world": 0.03,
+          "base_events": 0.83,
+          "injection": 0.01,
+          "graphs": 4.41,
+          "total": 5.58
+        }
+      },
+      "sizes": {
+        "test_known": {
+          "cohort": 1562,
+          "positives": 39,
+          "prevalence": 0.025,
+          "lookalike_in_cohort": 128,
+          "positives_by_topology": {
+            "RAPID_FORWARDING": 5,
+            "MULE_DISPERSION_AND_SINK": 5,
+            "MULTI_HOP_CHAIN": 6,
+            "DIAMOND_SPLIT_MERGE": 8,
+            "CIRCULAR_FLOW": 4,
+            "FAN_IN": 3,
+            "FAN_OUT": 8
+          }
+        },
+        "test_heldout": {
+          "cohort": 1381,
+          "positives": 118,
+          "prevalence": 0.0854,
+          "lookalike_in_cohort": 128,
+          "positives_by_topology": {
+            "MERCHANT_MASK": 8,
+            "DORMANT_BURST": 18,
+            "SLOW_LAYERING": 23,
+            "SCATTER_GATHER": 32,
+            "PEEL_CHAIN": 37
+          }
+        },
+        "test_mixed": {
+          "cohort": 1368,
+          "positives": 157,
+          "prevalence": 0.1148,
+          "lookalike_in_cohort": 128,
+          "positives_by_topology": {
+            "RAPID_FORWARDING": 5,
+            "MERCHANT_MASK": 8,
+            "DORMANT_BURST": 18,
+            "MULE_DISPERSION_AND_SINK": 5,
+            "SLOW_LAYERING": 23,
+            "MULTI_HOP_CHAIN": 6,
+            "DIAMOND_SPLIT_MERGE": 8,
+            "CIRCULAR_FLOW": 4,
+            "SCATTER_GATHER": 32,
+            "PEEL_CHAIN": 37,
+            "FAN_IN": 3,
+            "FAN_OUT": 8
+          }
+        }
+      },
+      "normal_only": {
+        "train": {
+          "transactions": 16560,
+          "non_normal_ids": 0
+        },
+        "val": {
+          "transactions": 20535,
+          "non_normal_ids": 0
+        }
+      },
+      "rule_visibility_test_mixed": {
+        "NEG ordinary normal": {
+          "SUSPICIOUS": 777,
+          "MULE": 277,
+          "NORMAL": 29
+        },
+        "NEG lookalike:LOOKALIKE_FAMILY": {
+          "SUSPICIOUS": 78,
+          "NORMAL": 2,
+          "MULE": 31
+        },
+        "known:RAPID_FORWARDING": {
+          "SUSPICIOUS": 4,
+          "MULE": 1
+        },
+        "heldout:MERCHANT_MASK": {
+          "SUSPICIOUS": 4,
+          "MULE": 4
+        },
+        "heldout:DORMANT_BURST": {
+          "SUSPICIOUS": 12,
+          "NORMAL": 4,
+          "MULE": 2
+        },
+        "known:MULE_DISPERSION_AND_SINK": {
+          "SUSPICIOUS": 1,
+          "MULE": 4
+        },
+        "heldout:SLOW_LAYERING": {
+          "MULE": 8,
+          "SUSPICIOUS": 14,
+          "NORMAL": 1
+        },
+        "known:MULTI_HOP_CHAIN": {
+          "MULE": 2,
+          "SUSPICIOUS": 4
+        },
+        "known:DIAMOND_SPLIT_MERGE": {
+          "MULE": 5,
+          "SUSPICIOUS": 3
+        },
+        "known:CIRCULAR_FLOW": {
+          "MULE": 2,
+          "SUSPICIOUS": 2
+        },
+        "heldout:SCATTER_GATHER": {
+          "SUSPICIOUS": 22,
+          "MULE": 10
+        },
+        "heldout:PEEL_CHAIN": {
+          "SUSPICIOUS": 26,
+          "MULE": 11
+        },
+        "NEG lookalike:LOOKALIKE_SHOP": {
+          "MULE": 12
+        },
+        "known:FAN_IN": {
+          "SUSPICIOUS": 2,
+          "MULE": 1
+        },
+        "NEG lookalike:LOOKALIKE_PAYROLL": {
+          "MULE": 5
+        },
+        "known:FAN_OUT": {
+          "SUSPICIOUS": 6,
+          "MULE": 2
+        }
+      },
+      "rule_labels_on_normal_only_train_graph": {
+        "all_nodes": {
+          "SUSPICIOUS": 1308,
+          "NORMAL": 237,
+          "MULE": 255
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_SHOP": {
+            "MULE": 12
+          },
+          "LOOKALIKE_PAYROLL": {
+            "MULE": 5
+          },
+          "LOOKALIKE_FAMILY": {
+            "SUSPICIOUS": 90,
+            "MULE": 14,
+            "NORMAL": 10
+          }
+        }
+      },
+      "features": {
+        "node": {
+          "behavioural_risk_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "avg_tx_amount": {
+            "train_mean": 0.7357034833333334,
+            "train_std": 0.10103319104537298,
+            "train_zero_frac": 0.0044444444444444444,
+            "constant": false,
+            "smd_known": 0.18724982830789863,
+            "smd_heldout": 0.22491980260504282
+          },
+          "total_tx_count": {
+            "train_mean": 0.038493266666666665,
+            "train_std": 0.05819365669895264,
+            "train_zero_frac": 0.0044444444444444444,
+            "constant": false,
+            "smd_known": 0.031139311461326858,
+            "smd_heldout": 0.08655169857186219
+          },
+          "sent_count": {
+            "train_mean": 0.03849366666666667,
+            "train_std": 0.0380061993583503,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.02959286956024703,
+            "smd_heldout": -0.10022318305245065
+          },
+          "received_count": {
+            "train_mean": 0.03761462222222222,
+            "train_std": 0.08503185191556524,
+            "train_zero_frac": 0.05388888888888889,
+            "constant": false,
+            "smd_known": 0.04168804145525186,
+            "smd_heldout": 0.14319502315165775
+          },
+          "unique_sender_count": {
+            "train_mean": 0.39016666666666666,
+            "train_std": 0.29977394260787027,
+            "train_zero_frac": 0.05388888888888889,
+            "constant": false,
+            "smd_known": 0.3290860547143445,
+            "smd_heldout": 0.09391881799686987
+          },
+          "unique_recipient_count": {
+            "train_mean": 0.5995555555555555,
+            "train_std": 0.26971141413292143,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.10640330424546217,
+            "smd_heldout": -0.042575694310755544
+          },
+          "fan_in_score": {
+            "train_mean": 0.017746405555555556,
+            "train_std": 0.0532860026765626,
+            "train_zero_frac": 0.05388888888888889,
+            "constant": false,
+            "smd_known": -0.0008041499178333581,
+            "smd_heldout": 0.19694370599820193
+          },
+          "fan_out_score": {
+            "train_mean": 0.09864413333333334,
+            "train_std": 0.06961658920452157,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.12272749220574664,
+            "smd_heldout": -0.037482305207814336
+          },
+          "short_dwell_count": {
+            "train_mean": 0.0020000000000000005,
+            "train_std": 0.019899748742132396,
+            "train_zero_frac": 0.99,
+            "constant": false,
+            "smd_known": 10.213497543825314,
+            "smd_heldout": 0.2672625588673065
+          },
+          "amount_split_flag": {
+            "train_mean": 0.8877777777777778,
+            "train_std": 0.31563966015335965,
+            "train_zero_frac": 0.11222222222222222,
+            "constant": false,
+            "smd_known": 0.15683723613241124,
+            "smd_heldout": -0.17534280310761746
+          },
+          "cross_bank_tx_count": {
+            "train_mean": 0.5465555555555556,
+            "train_std": 0.3132079930550628,
+            "train_zero_frac": 0.023333333333333334,
+            "constant": false,
+            "smd_known": 0.3157498772135327,
+            "smd_heldout": 0.1311350112694986
+          },
+          "is_monitored": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "degree_centrality": {
+            "train_mean": 0.007457405555555556,
+            "train_std": 0.012228263513133653,
+            "train_zero_frac": 0.0044444444444444444,
+            "constant": false,
+            "smd_known": 0.020995321698000585,
+            "smd_heldout": 0.13533866292166039
+          },
+          "in_degree": {
+            "train_mean": 0.017376266666666668,
+            "train_std": 0.05218205650472413,
+            "train_zero_frac": 0.05388888888888889,
+            "constant": false,
+            "smd_known": -0.0012045559539741553,
+            "smd_heldout": 0.19469323343688932
+          },
+          "out_degree": {
+            "train_mean": 0.017376327777777777,
+            "train_std": 0.012265059727775281,
+            "train_zero_frac": 0.010555555555555556,
+            "constant": false,
+            "smd_known": 0.122745457073168,
+            "smd_heldout": -0.037467402172672415
+          },
+          "pagerank_score": {
+            "train_mean": 0.027527561111111112,
+            "train_std": 0.058902354134209446,
+            "train_zero_frac": 0.0,
+            "constant": false,
+            "smd_known": 0.0020610211882471806,
+            "smd_heldout": 0.07797246613883727
+          },
+          "risk_propagation_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "bank_sbi": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.4714045207910318,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": 0.1968090937345437,
+            "smd_heldout": 0.06202397157046642
+          },
+          "bank_axis": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.04475650385274425,
+            "smd_heldout": 0.02185544347550397
+          },
+          "bank_iob": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.14790710545555633,
+            "smd_heldout": -0.08196555503335128
+          },
+          "has_cycle": {
+            "train_mean": 0.915,
+            "train_std": 0.27888169534768686,
+            "train_zero_frac": 0.085,
+            "constant": false,
+            "smd_known": 0.14062009564580416,
+            "smd_heldout": 0.14062009564580416
+          }
+        },
+        "edge": {
+          "norm_amt": {
+            "train_mean": 0.6828117185688256,
+            "train_std": 0.1773413388092511,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "norm_dwell": {
+            "train_mean": 0.9830044939539506,
+            "train_std": 0.10697523768920275,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "is_cross": {
+            "train_mean": 0.551432830876263,
+            "train_std": 0.4973476288352583,
+            "train_zero_frac": 0.44856716912373695,
+            "constant": false
+          },
+          "type_upi": {
+            "train_mean": 0.5124233891005466,
+            "train_std": 0.4998456355748807,
+            "train_zero_frac": 0.48757661089945337,
+            "constant": false
+          },
+          "type_imps": {
+            "train_mean": 0.1739274474076528,
+            "train_std": 0.3790470820965529,
+            "train_zero_frac": 0.8260725525923472,
+            "constant": false
+          },
+          "type_neft": {
+            "train_mean": 0.1433659102203081,
+            "train_std": 0.3504456106259724,
+            "train_zero_frac": 0.8566340897796919,
+            "constant": false
+          },
+          "tx_risk_est": {
+            "train_mean": 0.6828882267682622,
+            "train_std": 0.17742455621226924,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "rapid_fwd": {
+            "train_mean": 0.000414112970018221,
+            "train_std": 0.02034555185946755,
+            "train_zero_frac": 0.9995858870299817,
+            "constant": false
+          },
+          "recip_new": {
+            "train_mean": 1.0,
+            "train_std": 0.0,
+            "train_zero_frac": 0.0,
+            "constant": true
+          },
+          "hour_norm": {
+            "train_mean": 0.6020448492628789,
+            "train_std": 0.22120119995291063,
+            "train_zero_frac": 0.009358953122411794,
+            "constant": false
+          }
+        },
+        "train_graph": {
+          "nodes": 1800,
+          "edges": 12074
+        }
+      },
+      "total_seconds": 8.04
+    },
+    {
+      "seed": 404,
+      "build_seconds": 5.81,
+      "manifest": {
+        "seed": 404,
+        "config": {
+          "n_per_bank": 600,
+          "train_frac": 0.55,
+          "val_frac": 0.7,
+          "test_frac": 0.85,
+          "heldout_instances": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "known_instances_per_pattern": 3,
+          "background": {
+            "days": 56,
+            "scale": 1.0,
+            "start": "2026-03-01 00:00:00",
+            "personal_rate": [
+              0.05,
+              0.3
+            ],
+            "business_rate": [
+              0.3,
+              1.0
+            ],
+            "personal_contacts": [
+              3,
+              8
+            ],
+            "business_suppliers": [
+              3,
+              12
+            ],
+            "same_bank_contact_prob": 0.6,
+            "personal_to_contact_prob": 0.7,
+            "merchant_zipf_exponent": 0.9,
+            "churn_fraction": 0.08,
+            "churn_day_range": [
+              3.0,
+              30.0
+            ]
+          },
+          "lookalikes": {
+            "n_shops": 12,
+            "n_payroll": 5,
+            "n_family": 25,
+            "recurring_fraction": 0.08,
+            "shop_customers_per_day": [
+              3.0,
+              10.0
+            ],
+            "shop_payment": [
+              100,
+              2500
+            ],
+            "payroll_employees": [
+              20,
+              60
+            ],
+            "payroll_periods_days": [
+              7,
+              14,
+              30
+            ],
+            "payroll_pay_gap_s": [
+              2.0,
+              25.0
+            ],
+            "family_size": [
+              3,
+              6
+            ],
+            "family_gap_days": 6.0
+          }
+        },
+        "timeline": {
+          "start": "2026-03-01T00:00:00",
+          "t_train": "2026-03-31T19:12:00",
+          "t_val": "2026-04-09T04:48:00",
+          "t_test": "2026-04-17T14:24:00"
+        },
+        "graphs": {
+          "train": {
+            "nodes": 1800,
+            "edges": 12469,
+            "transactions": 17011,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "c06a99bdd50ca8f7"
+          },
+          "val": {
+            "nodes": 1800,
+            "edges": 14682,
+            "transactions": 21243,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "7973c659755882e0"
+          },
+          "test_known": {
+            "nodes": 1800,
+            "edges": 16783,
+            "transactions": 25427,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "a06d81d343702b2b"
+          },
+          "test_heldout": {
+            "nodes": 1800,
+            "edges": 17122,
+            "transactions": 25828,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 473,
+            "events_sha256_16": "ac62216ec52a69ad"
+          },
+          "test_mixed": {
+            "nodes": 1800,
+            "edges": 17187,
+            "transactions": 25900,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 473,
+            "events_sha256_16": "41e1fad17deff751"
+          }
+        },
+        "cohort_sizes": {
+          "test_known": 1592,
+          "test_heldout": 1631,
+          "test_mixed": 1631
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_FAMILY": 105,
+          "LOOKALIKE_PAYROLL": 5,
+          "LOOKALIKE_SHOP": 12
+        },
+        "churned_accounts": 128,
+        "known_injection": {
+          "placed": {
+            "MULTI_HOP_CHAIN": 3,
+            "FAN_IN": 3,
+            "FAN_OUT": 3,
+            "RAPID_FORWARDING": 3,
+            "DIAMOND_SPLIT_MERGE": 3,
+            "CIRCULAR_FLOW": 3,
+            "MULE_DISPERSION_AND_SINK": 3
+          },
+          "skipped": {
+            "MULTI_HOP_CHAIN": 0,
+            "FAN_IN": 0,
+            "FAN_OUT": 0,
+            "RAPID_FORWARDING": 0,
+            "DIAMOND_SPLIT_MERGE": 0,
+            "CIRCULAR_FLOW": 0,
+            "MULE_DISPERSION_AND_SINK": 0
+          }
+        },
+        "heldout_injection": {
+          "placed": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "skipped": {
+            "DORMANT_BURST": 0,
+            "PEEL_CHAIN": 0,
+            "SCATTER_GATHER": 0,
+            "SLOW_LAYERING": 0,
+            "MERCHANT_MASK": 0
+          }
+        },
+        "heldout_topology_configs": {
+          "DORMANT_BURST": {
+            "dormant_days": 14.0,
+            "n_mules": [
+              3,
+              6
+            ],
+            "n_sources": [
+              2,
+              4
+            ],
+            "n_collectors": [
+              1,
+              2
+            ],
+            "amount": [
+              20000,
+              150000
+            ],
+            "burst_duration_s": [
+              300.0,
+              1800.0
+            ],
+            "forward_delay_s": [
+              20.0,
+              600.0
+            ],
+            "forward_ratio": [
+              0.85,
+              0.95
+            ],
+            "start_frac": [
+              0.0,
+              0.6
+            ]
+          },
+          "PEEL_CHAIN": {
+            "hops": [
+              6,
+              15
+            ],
+            "peel_fraction": [
+              0.02,
+              0.08
+            ],
+            "hop_delay_s": [
+              150.0,
+              5400.0
+            ],
+            "peel_offset_s": [
+              1.0,
+              45.0
+            ],
+            "n_cashout": [
+              2,
+              3
+            ],
+            "amount": [
+              40000,
+              400000
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SCATTER_GATHER": {
+            "n_scatter": [
+              8,
+              20
+            ],
+            "n_gather": [
+              2,
+              4
+            ],
+            "amount": [
+              200000,
+              900000
+            ],
+            "scatter_spread_s": [
+              60.0,
+              10800.0
+            ],
+            "gather_delay_s": [
+              600.0,
+              21600.0
+            ],
+            "forward_ratio": [
+              0.88,
+              0.97
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SLOW_LAYERING": {
+            "layers": [
+              3,
+              4
+            ],
+            "width": [
+              2,
+              3
+            ],
+            "dwell_s": [
+              21600.0,
+              86400.0
+            ],
+            "chunk_spacing_s": [
+              600.0,
+              5400.0
+            ],
+            "chunk_cap": 49500,
+            "chunks_per_forward": [
+              2,
+              4
+            ],
+            "amount": [
+              120000,
+              600000
+            ],
+            "forward_ratio": [
+              0.95,
+              0.99
+            ],
+            "start_frac": [
+              0.0,
+              0.15
+            ]
+          },
+          "MERCHANT_MASK": {
+            "n_payers": [
+              30,
+              80
+            ],
+            "payment": [
+              200,
+              3000
+            ],
+            "collect_hours": [
+              24.0,
+              72.0
+            ],
+            "forward_delay_s": [
+              3600.0,
+              43200.0
+            ],
+            "forward_ratio": [
+              0.8,
+              0.92
+            ],
+            "n_forward_transfers": [
+              1,
+              2
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          }
+        },
+        "truncation_at_test_cutoff": {
+          "known:MULTI_HOP_CHAIN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_IN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_OUT": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:RAPID_FORWARDING": {
+            "steps": 6,
+            "steps_after_cutoff": 0
+          },
+          "known:DIAMOND_SPLIT_MERGE": {
+            "steps": 12,
+            "steps_after_cutoff": 0
+          },
+          "known:CIRCULAR_FLOW": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:MULE_DISPERSION_AND_SINK": {
+            "steps": 18,
+            "steps_after_cutoff": 0
+          },
+          "heldout:DORMANT_BURST": {
+            "steps": 27,
+            "steps_after_cutoff": 0
+          },
+          "heldout:PEEL_CHAIN": {
+            "steps": 67,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SCATTER_GATHER": {
+            "steps": 34,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SLOW_LAYERING": {
+            "steps": 100,
+            "steps_after_cutoff": 0
+          },
+          "heldout:MERCHANT_MASK": {
+            "steps": 245,
+            "steps_after_cutoff": 0
+          }
+        },
+        "normal_only_assertions": {
+          "train_injected_events": 0,
+          "val_injected_events": 0,
+          "first_injected_event_after_val_cutoff": true
+        },
+        "timings_s": {
+          "world": 0.02,
+          "base_events": 0.77,
+          "injection": 0.03,
+          "graphs": 4.65,
+          "total": 5.8
+        }
+      },
+      "sizes": {
+        "test_known": {
+          "cohort": 1584,
+          "positives": 37,
+          "prevalence": 0.0234,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "FAN_OUT": 8,
+            "MULTI_HOP_CHAIN": 8,
+            "CIRCULAR_FLOW": 4,
+            "DIAMOND_SPLIT_MERGE": 7,
+            "FAN_IN": 3,
+            "RAPID_FORWARDING": 5,
+            "MULE_DISPERSION_AND_SINK": 2
+          }
+        },
+        "test_heldout": {
+          "cohort": 1370,
+          "positives": 106,
+          "prevalence": 0.0774,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "SCATTER_GATHER": 23,
+            "PEEL_CHAIN": 35,
+            "DORMANT_BURST": 17,
+            "SLOW_LAYERING": 23,
+            "MERCHANT_MASK": 8
+          }
+        },
+        "test_mixed": {
+          "cohort": 1362,
+          "positives": 143,
+          "prevalence": 0.105,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "SCATTER_GATHER": 23,
+            "FAN_OUT": 8,
+            "PEEL_CHAIN": 35,
+            "MULTI_HOP_CHAIN": 8,
+            "CIRCULAR_FLOW": 4,
+            "DORMANT_BURST": 17,
+            "DIAMOND_SPLIT_MERGE": 7,
+            "SLOW_LAYERING": 23,
+            "FAN_IN": 3,
+            "RAPID_FORWARDING": 5,
+            "MERCHANT_MASK": 8,
+            "MULE_DISPERSION_AND_SINK": 2
+          }
+        }
+      },
+      "normal_only": {
+        "train": {
+          "transactions": 17011,
+          "non_normal_ids": 0
+        },
+        "val": {
+          "transactions": 21243,
+          "non_normal_ids": 0
+        }
+      },
+      "rule_visibility_test_mixed": {
+        "NEG ordinary normal": {
+          "SUSPICIOUS": 770,
+          "MULE": 294,
+          "NORMAL": 34
+        },
+        "heldout:SCATTER_GATHER": {
+          "SUSPICIOUS": 17,
+          "MULE": 6
+        },
+        "known:FAN_OUT": {
+          "MULE": 6,
+          "SUSPICIOUS": 2
+        },
+        "NEG lookalike:LOOKALIKE_FAMILY": {
+          "MULE": 36,
+          "SUSPICIOUS": 65,
+          "NORMAL": 3
+        },
+        "heldout:PEEL_CHAIN": {
+          "SUSPICIOUS": 29,
+          "MULE": 6
+        },
+        "known:MULTI_HOP_CHAIN": {
+          "MULE": 6,
+          "SUSPICIOUS": 2
+        },
+        "known:CIRCULAR_FLOW": {
+          "MULE": 3,
+          "SUSPICIOUS": 1
+        },
+        "heldout:DORMANT_BURST": {
+          "SUSPICIOUS": 12,
+          "MULE": 4,
+          "NORMAL": 1
+        },
+        "known:DIAMOND_SPLIT_MERGE": {
+          "MULE": 5,
+          "SUSPICIOUS": 2
+        },
+        "heldout:SLOW_LAYERING": {
+          "SUSPICIOUS": 15,
+          "MULE": 7,
+          "NORMAL": 1
+        },
+        "known:FAN_IN": {
+          "MULE": 2,
+          "SUSPICIOUS": 1
+        },
+        "known:RAPID_FORWARDING": {
+          "MULE": 3,
+          "SUSPICIOUS": 2
+        },
+        "NEG lookalike:LOOKALIKE_SHOP": {
+          "MULE": 12
+        },
+        "heldout:MERCHANT_MASK": {
+          "MULE": 4,
+          "SUSPICIOUS": 4
+        },
+        "NEG lookalike:LOOKALIKE_PAYROLL": {
+          "MULE": 5
+        },
+        "known:MULE_DISPERSION_AND_SINK": {
+          "SUSPICIOUS": 1,
+          "MULE": 1
+        }
+      },
+      "rule_labels_on_normal_only_train_graph": {
+        "all_nodes": {
+          "SUSPICIOUS": 1293,
+          "MULE": 260,
+          "NORMAL": 247
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_SHOP": {
+            "MULE": 12
+          },
+          "LOOKALIKE_PAYROLL": {
+            "MULE": 5
+          },
+          "LOOKALIKE_FAMILY": {
+            "SUSPICIOUS": 80,
+            "MULE": 13,
+            "NORMAL": 12
+          }
+        }
+      },
+      "features": {
+        "node": {
+          "behavioural_risk_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "avg_tx_amount": {
+            "train_mean": 0.7321180611111111,
+            "train_std": 0.09375468310357526,
+            "train_zero_frac": 0.0022222222222222222,
+            "constant": false,
+            "smd_known": -0.1410270829564455,
+            "smd_heldout": 0.1482378892153811
+          },
+          "total_tx_count": {
+            "train_mean": 0.0369886,
+            "train_std": 0.059656382351448545,
+            "train_zero_frac": 0.0022222222222222222,
+            "constant": false,
+            "smd_known": -0.009873660380807673,
+            "smd_heldout": -0.03466485190495889
+          },
+          "sent_count": {
+            "train_mean": 0.03706086111111111,
+            "train_std": 0.03583263569836611,
+            "train_zero_frac": 0.009444444444444445,
+            "constant": false,
+            "smd_known": 0.052173798767120076,
+            "smd_heldout": -0.1267266196232299
+          },
+          "received_count": {
+            "train_mean": 0.03604511111111112,
+            "train_std": 0.08843692461038664,
+            "train_zero_frac": 0.058333333333333334,
+            "constant": false,
+            "smd_known": -0.022528656092551908,
+            "smd_heldout": 0.02070929454437645
+          },
+          "unique_sender_count": {
+            "train_mean": 0.38511111111111107,
+            "train_std": 0.30149716948899624,
+            "train_zero_frac": 0.058333333333333334,
+            "constant": false,
+            "smd_known": 0.383088219601031,
+            "smd_heldout": 0.22875513250953072
+          },
+          "unique_recipient_count": {
+            "train_mean": 0.6190555555555557,
+            "train_std": 0.2721686511914222,
+            "train_zero_frac": 0.009444444444444445,
+            "constant": false,
+            "smd_known": 0.3214687807625498,
+            "smd_heldout": -0.2280830731505275
+          },
+          "fan_in_score": {
+            "train_mean": 0.017761772222222222,
+            "train_std": 0.05698730077758363,
+            "train_zero_frac": 0.058333333333333334,
+            "constant": false,
+            "smd_known": -0.04204810515061795,
+            "smd_heldout": 0.037943745151642665
+          },
+          "fan_out_score": {
+            "train_mean": 0.09621115555555555,
+            "train_std": 0.06606198151145821,
+            "train_zero_frac": 0.009444444444444445,
+            "constant": false,
+            "smd_known": 0.229993721956634,
+            "smd_heldout": -0.18576585947682975
+          },
+          "short_dwell_count": {
+            "train_mean": 0.004666666666666668,
+            "train_std": 0.03367161679779838,
+            "train_zero_frac": 0.9788888888888889,
+            "constant": false,
+            "smd_known": 8.340981503618709,
+            "smd_heldout": 0.14660566688170032
+          },
+          "amount_split_flag": {
+            "train_mean": 0.8844444444444445,
+            "train_std": 0.3196912090374123,
+            "train_zero_frac": 0.11555555555555555,
+            "constant": false,
+            "smd_known": 0.17325923272968374,
+            "smd_heldout": 0.06109022474784826
+          },
+          "cross_bank_tx_count": {
+            "train_mean": 0.5579444444444445,
+            "train_std": 0.3118995515336846,
+            "train_zero_frac": 0.023333333333333334,
+            "constant": false,
+            "smd_known": 0.3548976913408894,
+            "smd_heldout": 0.09104345974100396
+          },
+          "is_monitored": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "degree_centrality": {
+            "train_mean": 0.007701277777777778,
+            "train_std": 0.013415806325647518,
+            "train_zero_frac": 0.0022222222222222222,
+            "constant": false,
+            "smd_known": 0.006047866822677149,
+            "smd_heldout": -0.011057816428834574
+          },
+          "in_degree": {
+            "train_mean": 0.017147994444444446,
+            "train_std": 0.05501212967791711,
+            "train_zero_frac": 0.058333333333333334,
+            "constant": false,
+            "smd_known": -0.042183470747057375,
+            "smd_heldout": 0.03687503320861085
+          },
+          "out_degree": {
+            "train_mean": 0.01714745,
+            "train_std": 0.011772742571897454,
+            "train_zero_frac": 0.009444444444444445,
+            "constant": false,
+            "smd_known": 0.2300374875969214,
+            "smd_heldout": -0.18578185934768623
+          },
+          "pagerank_score": {
+            "train_mean": 0.02766496111111111,
+            "train_std": 0.060695728613201244,
+            "train_zero_frac": 0.0,
+            "constant": false,
+            "smd_known": -0.11758209840584005,
+            "smd_heldout": -0.013429567703804941
+          },
+          "risk_propagation_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "bank_sbi": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.4714045207910318,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": 0.1734291021006285,
+            "smd_heldout": -0.027570022197959725
+          },
+          "bank_axis": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.013342630964372125,
+            "smd_heldout": 0.13950083486190806
+          },
+          "bank_iob": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.15754919123961084,
+            "smd_heldout": -0.11089077928779117
+          },
+          "has_cycle": {
+            "train_mean": 0.9061111111111111,
+            "train_std": 0.29167407398001416,
+            "train_zero_frac": 0.09388888888888888,
+            "constant": false,
+            "smd_known": 0.13620894132079847,
+            "smd_heldout": 0.13620894132079847
+          }
+        },
+        "edge": {
+          "norm_amt": {
+            "train_mean": 0.6778860830860534,
+            "train_std": 0.1777316175646967,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "norm_dwell": {
+            "train_mean": 0.9800707658994305,
+            "train_std": 0.11732140195823317,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "is_cross": {
+            "train_mean": 0.5537733579276606,
+            "train_std": 0.4971000160703918,
+            "train_zero_frac": 0.4462266420723394,
+            "constant": false
+          },
+          "type_upi": {
+            "train_mean": 0.5165610714572139,
+            "train_std": 0.4997256556473652,
+            "train_zero_frac": 0.4834389285427861,
+            "constant": false
+          },
+          "type_imps": {
+            "train_mean": 0.1769187585211324,
+            "train_std": 0.3815999363266111,
+            "train_zero_frac": 0.8230812414788676,
+            "constant": false
+          },
+          "type_neft": {
+            "train_mean": 0.14050846098323844,
+            "train_std": 0.3475137887557272,
+            "train_zero_frac": 0.8594915390167616,
+            "constant": false
+          },
+          "tx_risk_est": {
+            "train_mean": 0.6780273053171866,
+            "train_std": 0.17785932093805815,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "rapid_fwd": {
+            "train_mean": 0.0007217900392974577,
+            "train_std": 0.026856452826771973,
+            "train_zero_frac": 0.9992782099607025,
+            "constant": false
+          },
+          "recip_new": {
+            "train_mean": 1.0,
+            "train_std": 0.0,
+            "train_zero_frac": 0.0,
+            "constant": true
+          },
+          "hour_norm": {
+            "train_mean": 0.6080611989734541,
+            "train_std": 0.2167785270934829,
+            "train_zero_frac": 0.007378298179485123,
+            "constant": false
+          }
+        },
+        "train_graph": {
+          "nodes": 1800,
+          "edges": 12469
+        }
+      },
+      "total_seconds": 8.44
+    },
+    {
+      "seed": 505,
+      "build_seconds": 5.57,
+      "manifest": {
+        "seed": 505,
+        "config": {
+          "n_per_bank": 600,
+          "train_frac": 0.55,
+          "val_frac": 0.7,
+          "test_frac": 0.85,
+          "heldout_instances": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "known_instances_per_pattern": 3,
+          "background": {
+            "days": 56,
+            "scale": 1.0,
+            "start": "2026-03-01 00:00:00",
+            "personal_rate": [
+              0.05,
+              0.3
+            ],
+            "business_rate": [
+              0.3,
+              1.0
+            ],
+            "personal_contacts": [
+              3,
+              8
+            ],
+            "business_suppliers": [
+              3,
+              12
+            ],
+            "same_bank_contact_prob": 0.6,
+            "personal_to_contact_prob": 0.7,
+            "merchant_zipf_exponent": 0.9,
+            "churn_fraction": 0.08,
+            "churn_day_range": [
+              3.0,
+              30.0
+            ]
+          },
+          "lookalikes": {
+            "n_shops": 12,
+            "n_payroll": 5,
+            "n_family": 25,
+            "recurring_fraction": 0.08,
+            "shop_customers_per_day": [
+              3.0,
+              10.0
+            ],
+            "shop_payment": [
+              100,
+              2500
+            ],
+            "payroll_employees": [
+              20,
+              60
+            ],
+            "payroll_periods_days": [
+              7,
+              14,
+              30
+            ],
+            "payroll_pay_gap_s": [
+              2.0,
+              25.0
+            ],
+            "family_size": [
+              3,
+              6
+            ],
+            "family_gap_days": 6.0
+          }
+        },
+        "timeline": {
+          "start": "2026-03-01T00:00:00",
+          "t_train": "2026-03-31T19:12:00",
+          "t_val": "2026-04-09T04:48:00",
+          "t_test": "2026-04-17T14:24:00"
+        },
+        "graphs": {
+          "train": {
+            "nodes": 1800,
+            "edges": 12535,
+            "transactions": 17074,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "2f4005e328954630"
+          },
+          "val": {
+            "nodes": 1800,
+            "edges": 14797,
+            "transactions": 21335,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "aae7ff08180567af"
+          },
+          "test_known": {
+            "nodes": 1800,
+            "edges": 17021,
+            "transactions": 25725,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 0,
+            "events_sha256_16": "c22a44d4c5ed50cd"
+          },
+          "test_heldout": {
+            "nodes": 1800,
+            "edges": 17364,
+            "transactions": 26118,
+            "injected_known_tx": 0,
+            "injected_heldout_tx": 465,
+            "events_sha256_16": "1dc8b83ee1f8b32d"
+          },
+          "test_mixed": {
+            "nodes": 1800,
+            "edges": 17432,
+            "transactions": 26190,
+            "injected_known_tx": 72,
+            "injected_heldout_tx": 465,
+            "events_sha256_16": "43b275b690c424ca"
+          }
+        },
+        "cohort_sizes": {
+          "test_known": 1577,
+          "test_heldout": 1626,
+          "test_mixed": 1627
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_FAMILY": 110,
+          "LOOKALIKE_PAYROLL": 5,
+          "LOOKALIKE_SHOP": 12
+        },
+        "churned_accounts": 128,
+        "known_injection": {
+          "placed": {
+            "MULTI_HOP_CHAIN": 3,
+            "FAN_IN": 3,
+            "FAN_OUT": 3,
+            "RAPID_FORWARDING": 3,
+            "DIAMOND_SPLIT_MERGE": 3,
+            "CIRCULAR_FLOW": 3,
+            "MULE_DISPERSION_AND_SINK": 3
+          },
+          "skipped": {
+            "MULTI_HOP_CHAIN": 0,
+            "FAN_IN": 0,
+            "FAN_OUT": 0,
+            "RAPID_FORWARDING": 0,
+            "DIAMOND_SPLIT_MERGE": 0,
+            "CIRCULAR_FLOW": 0,
+            "MULE_DISPERSION_AND_SINK": 0
+          }
+        },
+        "heldout_injection": {
+          "placed": {
+            "DORMANT_BURST": 3,
+            "PEEL_CHAIN": 3,
+            "SCATTER_GATHER": 2,
+            "SLOW_LAYERING": 3,
+            "MERCHANT_MASK": 4
+          },
+          "skipped": {
+            "DORMANT_BURST": 0,
+            "PEEL_CHAIN": 0,
+            "SCATTER_GATHER": 0,
+            "SLOW_LAYERING": 0,
+            "MERCHANT_MASK": 0
+          }
+        },
+        "heldout_topology_configs": {
+          "DORMANT_BURST": {
+            "dormant_days": 14.0,
+            "n_mules": [
+              3,
+              6
+            ],
+            "n_sources": [
+              2,
+              4
+            ],
+            "n_collectors": [
+              1,
+              2
+            ],
+            "amount": [
+              20000,
+              150000
+            ],
+            "burst_duration_s": [
+              300.0,
+              1800.0
+            ],
+            "forward_delay_s": [
+              20.0,
+              600.0
+            ],
+            "forward_ratio": [
+              0.85,
+              0.95
+            ],
+            "start_frac": [
+              0.0,
+              0.6
+            ]
+          },
+          "PEEL_CHAIN": {
+            "hops": [
+              6,
+              15
+            ],
+            "peel_fraction": [
+              0.02,
+              0.08
+            ],
+            "hop_delay_s": [
+              150.0,
+              5400.0
+            ],
+            "peel_offset_s": [
+              1.0,
+              45.0
+            ],
+            "n_cashout": [
+              2,
+              3
+            ],
+            "amount": [
+              40000,
+              400000
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SCATTER_GATHER": {
+            "n_scatter": [
+              8,
+              20
+            ],
+            "n_gather": [
+              2,
+              4
+            ],
+            "amount": [
+              200000,
+              900000
+            ],
+            "scatter_spread_s": [
+              60.0,
+              10800.0
+            ],
+            "gather_delay_s": [
+              600.0,
+              21600.0
+            ],
+            "forward_ratio": [
+              0.88,
+              0.97
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          },
+          "SLOW_LAYERING": {
+            "layers": [
+              3,
+              4
+            ],
+            "width": [
+              2,
+              3
+            ],
+            "dwell_s": [
+              21600.0,
+              86400.0
+            ],
+            "chunk_spacing_s": [
+              600.0,
+              5400.0
+            ],
+            "chunk_cap": 49500,
+            "chunks_per_forward": [
+              2,
+              4
+            ],
+            "amount": [
+              120000,
+              600000
+            ],
+            "forward_ratio": [
+              0.95,
+              0.99
+            ],
+            "start_frac": [
+              0.0,
+              0.15
+            ]
+          },
+          "MERCHANT_MASK": {
+            "n_payers": [
+              30,
+              80
+            ],
+            "payment": [
+              200,
+              3000
+            ],
+            "collect_hours": [
+              24.0,
+              72.0
+            ],
+            "forward_delay_s": [
+              3600.0,
+              43200.0
+            ],
+            "forward_ratio": [
+              0.8,
+              0.92
+            ],
+            "n_forward_transfers": [
+              1,
+              2
+            ],
+            "start_frac": [
+              0.0,
+              0.5
+            ]
+          }
+        },
+        "truncation_at_test_cutoff": {
+          "known:MULTI_HOP_CHAIN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_IN": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:FAN_OUT": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:RAPID_FORWARDING": {
+            "steps": 6,
+            "steps_after_cutoff": 0
+          },
+          "known:DIAMOND_SPLIT_MERGE": {
+            "steps": 12,
+            "steps_after_cutoff": 0
+          },
+          "known:CIRCULAR_FLOW": {
+            "steps": 9,
+            "steps_after_cutoff": 0
+          },
+          "known:MULE_DISPERSION_AND_SINK": {
+            "steps": 18,
+            "steps_after_cutoff": 0
+          },
+          "heldout:DORMANT_BURST": {
+            "steps": 28,
+            "steps_after_cutoff": 0
+          },
+          "heldout:PEEL_CHAIN": {
+            "steps": 65,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SCATTER_GATHER": {
+            "steps": 74,
+            "steps_after_cutoff": 0
+          },
+          "heldout:SLOW_LAYERING": {
+            "steps": 89,
+            "steps_after_cutoff": 0
+          },
+          "heldout:MERCHANT_MASK": {
+            "steps": 209,
+            "steps_after_cutoff": 0
+          }
+        },
+        "normal_only_assertions": {
+          "train_injected_events": 0,
+          "val_injected_events": 0,
+          "first_injected_event_after_val_cutoff": true
+        },
+        "timings_s": {
+          "world": 0.03,
+          "base_events": 0.79,
+          "injection": 0.01,
+          "graphs": 4.4,
+          "total": 5.56
+        }
+      },
+      "sizes": {
+        "test_known": {
+          "cohort": 1565,
+          "positives": 39,
+          "prevalence": 0.0249,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "FAN_OUT": 7,
+            "DIAMOND_SPLIT_MERGE": 6,
+            "MULTI_HOP_CHAIN": 6,
+            "CIRCULAR_FLOW": 7,
+            "FAN_IN": 3,
+            "RAPID_FORWARDING": 4,
+            "MULE_DISPERSION_AND_SINK": 6
+          }
+        },
+        "test_heldout": {
+          "cohort": 1403,
+          "positives": 127,
+          "prevalence": 0.0905,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "SCATTER_GATHER": 44,
+            "PEEL_CHAIN": 34,
+            "DORMANT_BURST": 15,
+            "MERCHANT_MASK": 8,
+            "SLOW_LAYERING": 26
+          }
+        },
+        "test_mixed": {
+          "cohort": 1392,
+          "positives": 166,
+          "prevalence": 0.1193,
+          "lookalike_in_cohort": 121,
+          "positives_by_topology": {
+            "FAN_OUT": 7,
+            "SCATTER_GATHER": 44,
+            "DIAMOND_SPLIT_MERGE": 6,
+            "MULTI_HOP_CHAIN": 6,
+            "PEEL_CHAIN": 34,
+            "DORMANT_BURST": 15,
+            "MERCHANT_MASK": 8,
+            "CIRCULAR_FLOW": 7,
+            "FAN_IN": 3,
+            "SLOW_LAYERING": 26,
+            "RAPID_FORWARDING": 4,
+            "MULE_DISPERSION_AND_SINK": 6
+          }
+        }
+      },
+      "normal_only": {
+        "train": {
+          "transactions": 17074,
+          "non_normal_ids": 0
+        },
+        "val": {
+          "transactions": 21335,
+          "non_normal_ids": 0
+        }
+      },
+      "rule_visibility_test_mixed": {
+        "NEG ordinary normal": {
+          "SUSPICIOUS": 767,
+          "NORMAL": 25,
+          "MULE": 313
+        },
+        "known:FAN_OUT": {
+          "MULE": 3,
+          "SUSPICIOUS": 4
+        },
+        "heldout:SCATTER_GATHER": {
+          "MULE": 12,
+          "SUSPICIOUS": 32
+        },
+        "known:DIAMOND_SPLIT_MERGE": {
+          "MULE": 5,
+          "SUSPICIOUS": 1
+        },
+        "known:MULTI_HOP_CHAIN": {
+          "MULE": 5,
+          "SUSPICIOUS": 1
+        },
+        "NEG lookalike:LOOKALIKE_PAYROLL": {
+          "MULE": 5
+        },
+        "heldout:PEEL_CHAIN": {
+          "SUSPICIOUS": 24,
+          "MULE": 10
+        },
+        "NEG lookalike:LOOKALIKE_FAMILY": {
+          "SUSPICIOUS": 72,
+          "MULE": 30,
+          "NORMAL": 2
+        },
+        "heldout:DORMANT_BURST": {
+          "NORMAL": 3,
+          "SUSPICIOUS": 11,
+          "MULE": 1
+        },
+        "heldout:MERCHANT_MASK": {
+          "MULE": 6,
+          "SUSPICIOUS": 2
+        },
+        "known:CIRCULAR_FLOW": {
+          "MULE": 4,
+          "SUSPICIOUS": 3
+        },
+        "known:FAN_IN": {
+          "MULE": 1,
+          "SUSPICIOUS": 2
+        },
+        "heldout:SLOW_LAYERING": {
+          "MULE": 14,
+          "SUSPICIOUS": 12
+        },
+        "NEG lookalike:LOOKALIKE_SHOP": {
+          "MULE": 12
+        },
+        "known:RAPID_FORWARDING": {
+          "MULE": 2,
+          "SUSPICIOUS": 2
+        },
+        "known:MULE_DISPERSION_AND_SINK": {
+          "MULE": 4,
+          "SUSPICIOUS": 2
+        }
+      },
+      "rule_labels_on_normal_only_train_graph": {
+        "all_nodes": {
+          "NORMAL": 223,
+          "SUSPICIOUS": 1302,
+          "MULE": 275
+        },
+        "lookalike_hubs": {
+          "LOOKALIKE_SHOP": {
+            "MULE": 12
+          },
+          "LOOKALIKE_PAYROLL": {
+            "MULE": 5
+          },
+          "LOOKALIKE_FAMILY": {
+            "SUSPICIOUS": 89,
+            "NORMAL": 10,
+            "MULE": 11
+          }
+        }
+      },
+      "features": {
+        "node": {
+          "behavioural_risk_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "avg_tx_amount": {
+            "train_mean": 0.7365961666666667,
+            "train_std": 0.09795163628532308,
+            "train_zero_frac": 0.0033333333333333335,
+            "constant": false,
+            "smd_known": 0.009269751416360715,
+            "smd_heldout": 0.08896794199851146
+          },
+          "total_tx_count": {
+            "train_mean": 0.03734511666666667,
+            "train_std": 0.05964800985585493,
+            "train_zero_frac": 0.0033333333333333335,
+            "constant": false,
+            "smd_known": 0.2081564022821224,
+            "smd_heldout": 0.09725245869583592
+          },
+          "sent_count": {
+            "train_mean": 0.037345277777777776,
+            "train_std": 0.03562576597898642,
+            "train_zero_frac": 0.012777777777777779,
+            "constant": false,
+            "smd_known": 0.3461410214369132,
+            "smd_heldout": -0.05506686381796946
+          },
+          "received_count": {
+            "train_mean": 0.03637605555555556,
+            "train_std": 0.08832838540920418,
+            "train_zero_frac": 0.05555555555555555,
+            "constant": false,
+            "smd_known": 0.14179558828658456,
+            "smd_heldout": 0.1532646906256249
+          },
+          "unique_sender_count": {
+            "train_mean": 0.39122222222222225,
+            "train_std": 0.301994583386957,
+            "train_zero_frac": 0.05555555555555555,
+            "constant": false,
+            "smd_known": 0.5056210146171841,
+            "smd_heldout": 0.20393708038988884
+          },
+          "unique_recipient_count": {
+            "train_mean": 0.6146666666666667,
+            "train_std": 0.2778216854187032,
+            "train_zero_frac": 0.012777777777777779,
+            "constant": false,
+            "smd_known": 0.21853739770865083,
+            "smd_heldout": -0.2622217870873572
+          },
+          "fan_in_score": {
+            "train_mean": 0.016821961111111113,
+            "train_std": 0.053631062105303606,
+            "train_zero_frac": 0.05555555555555555,
+            "constant": false,
+            "smd_known": 0.09381924680065004,
+            "smd_heldout": 0.16892721711927056
+          },
+          "fan_out_score": {
+            "train_mean": 0.09948408888888889,
+            "train_std": 0.07240649134537354,
+            "train_zero_frac": 0.012777777777777779,
+            "constant": false,
+            "smd_known": 0.46623507754607046,
+            "smd_heldout": 0.015909968855283358
+          },
+          "short_dwell_count": {
+            "train_mean": 0.004,
+            "train_std": 0.029544693074880453,
+            "train_zero_frac": 0.9811111111111112,
+            "constant": false,
+            "smd_known": 6.9200865658268,
+            "smd_heldout": 0.17903144494550072
+          },
+          "amount_split_flag": {
+            "train_mean": 0.8927777777777778,
+            "train_std": 0.3093955676540157,
+            "train_zero_frac": 0.10722222222222222,
+            "constant": false,
+            "smd_known": 0.14900223194598272,
+            "smd_heldout": -0.06707055847437285
+          },
+          "cross_bank_tx_count": {
+            "train_mean": 0.5457777777777778,
+            "train_std": 0.319120241280715,
+            "train_zero_frac": 0.03222222222222222,
+            "constant": false,
+            "smd_known": 0.5184085382738451,
+            "smd_heldout": -0.0196715311816141
+          },
+          "is_monitored": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "degree_centrality": {
+            "train_mean": 0.007742127777777778,
+            "train_std": 0.013490783111908728,
+            "train_zero_frac": 0.0033333333333333335,
+            "constant": false,
+            "smd_known": 0.16625488289514825,
+            "smd_heldout": 0.12859868735649824
+          },
+          "in_degree": {
+            "train_mean": 0.016385744444444444,
+            "train_std": 0.05224316386434606,
+            "train_zero_frac": 0.05555555555555555,
+            "constant": false,
+            "smd_known": 0.09215744102680137,
+            "smd_heldout": 0.16631429348822438
+          },
+          "out_degree": {
+            "train_mean": 0.01638518333333333,
+            "train_std": 0.011925961366780645,
+            "train_zero_frac": 0.012777777777777779,
+            "constant": false,
+            "smd_known": 0.4661122044932437,
+            "smd_heldout": 0.0159381562402414
+          },
+          "pagerank_score": {
+            "train_mean": 0.02757458333333334,
+            "train_std": 0.06071260660360554,
+            "train_zero_frac": 0.0,
+            "constant": false,
+            "smd_known": 0.09836600433791885,
+            "smd_heldout": 0.08430782610399963
+          },
+          "risk_propagation_score": {
+            "train_mean": 0.0,
+            "train_std": 0.0,
+            "train_zero_frac": 1.0,
+            "constant": true,
+            "smd_known": 0.0,
+            "smd_heldout": 0.0
+          },
+          "bank_sbi": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.4714045207910318,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": 0.19572285692867675,
+            "smd_heldout": -0.14197362569010824
+          },
+          "bank_axis": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.11185934253567066,
+            "smd_heldout": 0.007927040022212955
+          },
+          "bank_iob": {
+            "train_mean": 0.3333333333333333,
+            "train_std": 0.47140452079103173,
+            "train_zero_frac": 0.6666666666666666,
+            "constant": false,
+            "smd_known": -0.08585477974661126,
+            "smd_heldout": 0.13621586894970295
+          },
+          "has_cycle": {
+            "train_mean": 0.9161111111111111,
+            "train_std": 0.2772211088821999,
+            "train_zero_frac": 0.08388888888888889,
+            "constant": false,
+            "smd_known": 0.13918582444680694,
+            "smd_heldout": 0.13918582444680694
+          }
+        },
+        "edge": {
+          "norm_amt": {
+            "train_mean": 0.683916081372158,
+            "train_std": 0.17832629891359697,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "norm_dwell": {
+            "train_mean": 0.9817941084962106,
+            "train_std": 0.11129589784760008,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "is_cross": {
+            "train_mean": 0.5501396090945353,
+            "train_std": 0.49747966752405787,
+            "train_zero_frac": 0.4498603909054647,
+            "constant": false
+          },
+          "type_upi": {
+            "train_mean": 0.5095333067411248,
+            "train_std": 0.4999091078011878,
+            "train_zero_frac": 0.49046669325887515,
+            "constant": false
+          },
+          "type_imps": {
+            "train_mean": 0.1767052253689669,
+            "train_std": 0.3814190460586224,
+            "train_zero_frac": 0.8232947746310331,
+            "constant": false
+          },
+          "type_neft": {
+            "train_mean": 0.1459114479457519,
+            "train_std": 0.35301741784808016,
+            "train_zero_frac": 0.854088552054248,
+            "constant": false
+          },
+          "tx_risk_est": {
+            "train_mean": 0.6840032987634623,
+            "train_std": 0.17840361453909495,
+            "train_zero_frac": 0.0,
+            "constant": false
+          },
+          "rapid_fwd": {
+            "train_mean": 0.0005584363781412046,
+            "train_std": 0.02362465929813112,
+            "train_zero_frac": 0.9994415636218588,
+            "constant": false
+          },
+          "recip_new": {
+            "train_mean": 1.0,
+            "train_std": 0.0,
+            "train_zero_frac": 0.0,
+            "constant": true
+          },
+          "hour_norm": {
+            "train_mean": 0.6108601164738732,
+            "train_std": 0.21533455624238415,
+            "train_zero_frac": 0.00590347028320702,
+            "constant": false
+          }
+        },
+        "train_graph": {
+          "nodes": 1800,
+          "edges": 12535
+        }
+      },
+      "total_seconds": 8.95
+    }
+  ]
+}
