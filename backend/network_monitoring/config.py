@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED static risk thresholds (ALLOW/MONITOR/REVIEW/RESTRICT/FREEZE) —
+# preserved on baseline-rules; do not use in final live ML path.
 Configuration for Real-Time Transaction Lifecycle & Graph-Based Network Monitoring.
 Configurable thresholds, lifecycle state definitions, and graph analysis parameters.
 """

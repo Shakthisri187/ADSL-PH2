@@ -1,4 +1,8 @@
+# TODO(delete): DEPRECATED v0 SQLAlchemy test referencing removed app.models / app.services.
+# Excluded from active pytest collection in tests/conftest.py until cleanup.
 import pytest
+# TODO(delete): DEPRECATED v0 SQLAlchemy test referencing removed app.models / app.services.
+# Excluded from active pytest collection in tests/conftest.py until cleanup.
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.future import select

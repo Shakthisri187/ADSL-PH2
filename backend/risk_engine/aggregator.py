@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED fixed-weight rule aggregator & static score_to_level —
+# preserved on baseline-rules; do not use in final live ML path.
 Risk Score Aggregator.
 Combines 8 component scores with configurable weights into a final 0-100 risk score.
 """

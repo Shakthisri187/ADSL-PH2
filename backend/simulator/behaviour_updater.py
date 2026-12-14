@@ -1,4 +1,6 @@
 """
+# TODO(delete): DEPRECATED duplicate behaviour updater —
+# superseded by behaviour_history_updater & adsl_core.ledger.update_account_behavior_profile_in_cur.
 Dynamic Behaviour History updater for accounts in PostgreSQL.
 Recalculates comprehensive daily behavioural metrics from transaction records.
 """

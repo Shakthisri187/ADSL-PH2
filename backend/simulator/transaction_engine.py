@@ -1,4 +1,6 @@
 """
+# TODO(delete): DEPRECATED legacy duplicate transaction orchestrator —
+# superseded by lifecycle_pipeline & adsl_core.ledger; delete after callers are removed.
 Transaction Simulation Orchestrator.
 Combines normal transactions and concurrent connected network patterns,
 updates PostgreSQL accounts, transactions, and behaviour_history tables.

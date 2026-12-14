@@ -1,3 +1,5 @@
+# TODO(delete): DEPRECATED v0 test referencing removed app.services.scenario_service.
+# Excluded from active pytest collection in tests/conftest.py until cleanup.
 from app.services.scenario_service import get_all_scenarios, get_scenario_by_code
 
 def test_12_predefined_scenarios():

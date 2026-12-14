@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED threshold-based SQLite monitoring manager —
+# replace with PostgreSQL watch/timeout ledger_holds & learned investigation loop.
 Dynamic Monitoring Cases & Lifecycle Tracking Engine.
 Tracks medium-risk transactions (31 - 60) under active watch:
 - Observes subsequent account activity

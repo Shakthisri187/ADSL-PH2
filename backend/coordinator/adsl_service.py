@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED threshold-gated ADSL coordinator path & SQLite storage —
+# preserved on baseline-rules; migrate to central PG & learned decision pipeline.
 ADSL Central Intelligent Transaction Processing Service.
 Coordinates the end-to-end intelligent transaction pipeline:
 - Receives transaction (INITIATED -> PROCESSING)

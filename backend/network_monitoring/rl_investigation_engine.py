@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED hardcoded heuristic if/else action selector —
+# replace with trained Q-learning/RL policy persisted in PostgreSQL.
 Reinforcement Learning (RL) Graph Investigation Decision Engine.
 Acts as a decision-support mechanism for suspicious network investigation:
 - Decides how deep graph exploration should continue (EXPAND_GRAPH, ANALYSE_NEIGHBOURS, CONTINUE_INVESTIGATION, STOP_INVESTIGATION, ESCALATE)

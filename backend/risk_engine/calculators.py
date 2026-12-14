@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED rule-based risk calculators — preserved on baseline-rules;
+# replace in live path with learned features/models in upcoming phases.
 Risk Component Calculators.
 Computes 8 independent behavioral risk components (0 to 100) and explainable reasons.
 """

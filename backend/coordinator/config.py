@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED hardcoded DECISION_THRESHOLDS, SYNERGY_RULES & score_to_decision —
+# preserved on baseline-rules; replace with learned investigation dispositioning.
 Coordinator Configuration.
 Defines configurable combination weights, synergy multipliers, and decision thresholds
 for decentralized multi-bank risk sharing.

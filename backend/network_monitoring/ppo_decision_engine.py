@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED if/else rule-threshold policy disguised as PPO —
+# preserved on baseline-rules; remove/replace once learned decisioning is wired.
 PPO Reinforcement Learning Decision Engine Abstraction (Module 13).
 Prepares the state space, action space, and policy interfaces for future
 Proximal Policy Optimization (PPO) reinforcement learning agents.

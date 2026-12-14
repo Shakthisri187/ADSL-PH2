@@ -48,6 +48,7 @@ def test_checkpoint_loads_and_scores_with_real_feature_reasons():
 
 def test_coordinator_api_exposes_novelty_routes():
     import coordinator_api
-    paths = {r.path for r in coordinator_api.app.routes}
+    paths = {getattr(r, "path", None) for r in coordinator_api.app.routes}
+    paths |= set(coordinator_api.app.openapi().get("paths", {}).keys())
     assert "/api/adsl/novelty/account/{account_id}" in paths
     assert "/api/adsl/novelty/flagged" in paths

@@ -1,3 +1,5 @@
+# TODO(delete): DEPRECATED v0 test referencing removed app.services.clock_service.
+# Excluded from active pytest collection in tests/conftest.py until cleanup.
 import time
 from app.services.clock_service import SimulationClock
 from app.models.simulation import ClockStatus

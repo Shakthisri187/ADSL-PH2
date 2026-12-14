@@ -43,5 +43,6 @@ def test_unified_checkpoint_loads_and_predicts_both_branches():
 
 def test_coordinator_api_exposes_unified_route():
     import coordinator_api
-    paths = {r.path for r in coordinator_api.app.routes}
+    paths = {getattr(r, "path", None) for r in coordinator_api.app.routes}
+    paths |= set(coordinator_api.app.openapi().get("paths", {}).keys())
     assert "/api/adsl/unified/account/{account_id}" in paths

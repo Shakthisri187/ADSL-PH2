@@ -1,4 +1,6 @@
 """
+# TODO(rewrite): DEPRECATED hardcoded rule synergy & threshold decision engine —
+# preserved on baseline-rules; replace with learned coordinator policy.
 Coordinator Decision Engine.
 Synthesizes sender-side and receiver-side risk reports using configurable weights,
 dual-institution synergy multipliers, and policy thresholds.
