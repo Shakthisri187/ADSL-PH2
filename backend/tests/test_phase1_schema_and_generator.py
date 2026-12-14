@@ -214,7 +214,7 @@ def test_live_settlement_profile_update_and_hold_timeout_refund():
                 scur.execute("SELECT current_balance, held_balance FROM accounts WHERE account_id = %s", (s_acc,))
                 assert scur.fetchone() == (87500, 0)
                 scur.execute("SELECT status FROM lien_holds WHERE hold_id = %s", (hold_res["hold_id"],))
-                assert scur.fetchone()[0] == "EXPIRED_REFUNDED"
+                assert scur.fetchone()[0] == "EXPIRED_REFUND"
     finally:
         with get_conn("SBI") as sconn:
             with sconn.cursor() as scur:

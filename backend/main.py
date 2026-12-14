@@ -141,6 +141,12 @@ try:
 except Exception as _ml_route_err:
     print(f"[main] Could not register bank_models_router: {_ml_route_err}")
 
+try:
+    from safety_layer.api_routes import safety_router
+    app.include_router(safety_router)
+except Exception as _safety_route_err:
+    print(f"[main] Could not register safety_router: {_safety_route_err}")
+
 
 # Core Simulator Control Endpoints
 

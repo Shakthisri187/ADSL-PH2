@@ -63,6 +63,12 @@ app.include_router(gnn_router)
 app.include_router(investigations_router)
 app.include_router(v1_router)
 
+try:
+    from safety_layer.api_routes import safety_router
+    app.include_router(safety_router)
+except Exception as _safety_route_err:
+    _logger.warning("Could not register safety_router", extra={"extra_fields": {"error": str(_safety_route_err)}})
+
 # Direct aliases for /adsl/... matching specification
 @app.post("/adsl/transaction")
 def adsl_tx_direct(req: dict):

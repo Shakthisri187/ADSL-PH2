@@ -599,31 +599,41 @@ def place_lien_or_watch_hold(
     now_ts: Optional[datetime] = None,
 ) -> Dict[str, Any]:
     """
-    Safety invariant: moves amount from AVAILABLE -> HOLD_ESCROW via double-entry ledger,
-    creating a lien_holds record with explicit expiration defaulting to refund.
+    Safety invariant: moves amount from AVAILABLE -> INTERNAL_SUSPENSE via double-entry ledger,
+    creating a lien_holds record with explicit expiration defaulting to EXPIRED_REFUND.
     """
+    from safety_layer.suspense import ensure_bank_suspense_account, suspense_account_id
+    from safety_layer.transitions import record_safety_transition
+
     if amount <= 0:
         raise ValueError("Hold amount must be > 0")
     ref_ts = now_ts or datetime.utcnow()
     expires_at = ref_ts + timedelta(seconds=ttl_seconds)
     hold_id = f"HOLD_{uuid.uuid4().hex[:12].upper()}"
+    b = bank_name.strip().upper()
+    ht = hold_type.strip().upper()
     status_map = {"LIEN": "HELD", "WATCH": "HELD_WATCH", "HONEYPOT": "HELD_SHADOW"}
-    hold_status = status_map.get(hold_type.upper(), "HELD")
+    hold_status = status_map.get(ht, "HELD")
+    susp_acc = suspense_account_id(b)
     tx_group_id = f"GRP_HOLD_{transaction_id}"
 
     with conn.cursor() as cur:
+        ensure_bank_suspense_account(cur, b)
+        lock_ids = sorted([account_id, susp_acc])
         cur.execute(
-            "SELECT current_balance, held_balance FROM accounts WHERE account_id = %s FOR UPDATE",
-            (account_id,),
+            "SELECT account_id, current_balance, held_balance FROM accounts WHERE account_id = ANY(%s) ORDER BY account_id FOR UPDATE",
+            (lock_ids,),
         )
-        row = cur.fetchone()
-        if not row:
-            raise ValueError(f"Account {account_id} not found")
-        avail_before, held_before = int(row[0]), int(row[1])
+        locked = {r[0]: (int(r[1]), int(r[2])) for r in cur.fetchall()}
+        if account_id not in locked or susp_acc not in locked:
+            raise ValueError(f"Account {account_id} or {susp_acc} not found")
+        avail_before, held_before = locked[account_id]
+        susp_before, _ = locked[susp_acc]
         if avail_before < amount:
             raise ValueError(f"Insufficient available balance to hold: {avail_before} < {amount}")
         avail_after = avail_before - amount
         held_after = held_before + amount
+        susp_after = susp_before + amount
 
         cur.execute(
             """
@@ -634,13 +644,18 @@ def place_lien_or_watch_hold(
             (avail_after, held_after, account_id),
         )
         cur.execute(
+            "UPDATE accounts SET current_balance = %s, updated_at = CURRENT_TIMESTAMP WHERE account_id = %s",
+            (susp_after, susp_acc),
+        )
+        cur.execute(
             """
             INSERT INTO lien_holds (
                 hold_id, transaction_id, account_id, bank_name, amount,
-                hold_type, status, expires_at, created_at
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                hold_type, status, suspense_account_id, blocks_withdrawal, blocks_transfer,
+                control_owner, expires_at, created_at
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE, TRUE, 'CONTROL_SERVICE', %s, %s)
             """,
-            (hold_id, transaction_id, account_id, bank_name, amount, hold_type.upper(), hold_status, expires_at, ref_ts),
+            (hold_id, transaction_id, account_id, b, amount, ht, hold_status, susp_acc, expires_at, ref_ts),
         )
         cur.execute(
             """
@@ -649,17 +664,31 @@ def place_lien_or_watch_hold(
                 entry_side, ledger_bucket, amount, balance_after, description, created_at
             ) VALUES
                 (%s, %s, %s, %s, %s, 'DEBIT', 'AVAILABLE', %s, %s, %s, %s),
-                (%s, %s, %s, %s, %s, 'CREDIT', 'HOLD_ESCROW', %s, %s, %s, %s)
+                (%s, %s, %s, %s, %s, 'CREDIT', 'INTERNAL_SUSPENSE', %s, %s, %s, %s)
             """,
             (
-                _gen_entry_id(), transaction_id, tx_group_id, account_id, bank_name, amount, avail_after, f"Place {hold_type} hold", ref_ts,
-                _gen_entry_id(), transaction_id, tx_group_id, account_id, bank_name, amount, held_after, f"Escrow lock {hold_id}", ref_ts,
+                _gen_entry_id(), transaction_id, tx_group_id, account_id, b, amount, avail_after, f"Place {ht} hold", ref_ts,
+                _gen_entry_id(), transaction_id, tx_group_id, susp_acc, b, amount, susp_after, f"Suspense lock {hold_id}", ref_ts,
             ),
+        )
+        record_safety_transition(
+            cur,
+            transaction_id=transaction_id,
+            bank_name=b,
+            safety_mode=ht,
+            from_state="SCORING",
+            to_state=hold_status,
+            actor="CONTROL_SERVICE",
+            reason=f"Placed {ht} hold into internal suspense {susp_acc}",
+            amount=amount,
+            hold_id=hold_id,
+            ts=ref_ts,
         )
     conn.commit()
     return {
         "hold_id": hold_id,
         "status": hold_status,
+        "suspense_account_id": susp_acc,
         "expires_at": expires_at,
         "available_after": avail_after,
         "held_after": held_after,
@@ -673,71 +702,7 @@ def expire_due_holds_to_refund(
 ) -> List[str]:
     """
     Safety invariant: any active LIEN / WATCH / HONEYPOT hold past expires_at
-    automatically defaults to REFUND back into account AVAILABLE balance via double-entry.
+    automatically defaults to EXPIRED_REFUND back into sender AVAILABLE balance via double-entry.
     """
-    ref_ts = as_of_ts or datetime.utcnow()
-    refunded_ids: List[str] = []
-
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT hold_id, transaction_id, account_id, bank_name, amount
-            FROM lien_holds
-            WHERE status IN ('HELD', 'HELD_WATCH', 'HELD_SHADOW')
-              AND expires_at <= %s
-            FOR UPDATE
-            """,
-            (ref_ts,),
-        )
-        due_rows = cur.fetchall()
-        for hold_id, tx_id, account_id, bank_name, amount in due_rows:
-            cur.execute(
-                "SELECT current_balance, held_balance FROM accounts WHERE account_id = %s FOR UPDATE",
-                (account_id,),
-            )
-            acc_row = cur.fetchone()
-            if not acc_row:
-                continue
-            avail_before, held_before = int(acc_row[0]), int(acc_row[1])
-            refund_amt = min(int(amount), held_before)
-            if refund_amt <= 0:
-                continue
-            avail_after = avail_before + refund_amt
-            held_after = held_before - refund_amt
-            tx_group_id = f"GRP_EXPIRE_{hold_id}"
-
-            cur.execute(
-                """
-                UPDATE accounts
-                SET current_balance = %s, held_balance = %s, updated_at = CURRENT_TIMESTAMP
-                WHERE account_id = %s
-                """,
-                (avail_after, held_after, account_id),
-            )
-            cur.execute(
-                """
-                UPDATE lien_holds
-                SET status = 'EXPIRED_REFUNDED', resolved_at = %s,
-                    resolution_reason = 'TTL timeout expired: defaulted to refund'
-                WHERE hold_id = %s
-                """,
-                (ref_ts, hold_id),
-            )
-            cur.execute(
-                """
-                INSERT INTO ledger_entries (
-                    entry_id, transaction_id, tx_group_id, account_id, bank_name,
-                    entry_side, ledger_bucket, amount, balance_after, description, created_at
-                ) VALUES
-                    (%s, %s, %s, %s, %s, 'DEBIT', 'HOLD_ESCROW', %s, %s, %s, %s),
-                    (%s, %s, %s, %s, %s, 'CREDIT', 'AVAILABLE', %s, %s, %s, %s)
-                """,
-                (
-                    _gen_entry_id(), tx_id, tx_group_id, account_id, bank_name, refund_amt, held_after, f"Timeout release {hold_id}", ref_ts,
-                    _gen_entry_id(), tx_id, tx_group_id, account_id, bank_name, refund_amt, avail_after, f"Timeout default refund {hold_id}", ref_ts,
-                ),
-            )
-            refunded_ids.append(hold_id)
-
-    conn.commit()
-    return refunded_ids
+    from safety_layer.control_service import CONTROL_SERVICE
+    return CONTROL_SERVICE.expire_due_holds_in_conn(conn, as_of_ts=as_of_ts, actor="SYSTEM_TIMEOUT")

@@ -116,8 +116,73 @@ class ControlledFundsLienLayer:
                 lien["released_at"] = datetime.now().isoformat()
             return lien
 
+    def _query_pg_liens(
+        self,
+        *,
+        limit: int = 150,
+        status: Optional[str] = None,
+        bank: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        from adsl_core.db import get_conn
+
+        target_banks = [bank.upper()] if bank and bank.upper() in ("SBI", "AXIS", "IOB") else ["SBI", "AXIS", "IOB"]
+        rows: List[Dict[str, Any]] = []
+        for b in target_banks:
+            try:
+                with get_conn(b) as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT hold_id, transaction_id, account_id, bank_name, amount,
+                                   hold_type, status, suspense_account_id, receiver_bank, receiver_account_id,
+                                   expires_at, resolved_at, resolution_reason, created_at
+                            FROM lien_holds
+                            ORDER BY created_at DESC LIMIT %s
+                            """,
+                            (limit,),
+                        )
+                        for r in cur.fetchall():
+                            st = str(r[6] or "HELD")
+                            is_active = st in ("HELD", "HELD_WATCH", "HELD_SHADOW")
+                            if status and status.upper() != "ALL":
+                                if status.upper() == "ACTIVE" and not is_active:
+                                    continue
+                                if status.upper() != "ACTIVE" and status.upper() not in st.upper():
+                                    continue
+                            if search:
+                                hay = f"{r[0]} {r[1]} {r[2]} {r[12] or ''}".lower()
+                                if search.lower() not in hay:
+                                    continue
+                            rows.append(
+                                {
+                                    "lien_id": r[0],
+                                    "transaction_id": r[1],
+                                    "account_id": r[2],
+                                    "bank": r[3],
+                                    "amount": int(r[4]),
+                                    "lien_status": r[5],
+                                    "status": st,
+                                    "suspense_account_id": r[7],
+                                    "receiver_bank": r[8],
+                                    "receiver_account_id": r[9],
+                                    "expires_at": r[10].isoformat() if r[10] else None,
+                                    "resolved_at": r[11].isoformat() if r[11] else None,
+                                    "restriction_reason": r[12] or "",
+                                    "restricted_at": r[13].isoformat() if r[13] else None,
+                                    "is_active": is_active,
+                                }
+                            )
+            except Exception:
+                pass
+        rows.sort(key=lambda x: x.get("restricted_at") or "", reverse=True)
+        return rows[:limit]
+
     def get_all_active_liens(self) -> List[Dict[str, Any]]:
-        """Returns all liens currently active or under review."""
+        """Returns all liens currently active in PostgreSQL or in-memory safety cache."""
+        pg_active = self._query_pg_liens(status="ACTIVE", limit=200)
+        if pg_active:
+            return pg_active
         with self._lock:
             return [l for l in self.active_liens.values() if l.get("is_active", False)]
 
@@ -160,10 +225,11 @@ class ControlledFundsLienLayer:
         search: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Returns comprehensive total history of all liens recorded across banks.
-        Supports filtering by status (ACTIVE, RELEASED, RESTRICTED, FROZEN, UNDER_REVIEW),
-        bank (SBI, AXIS, IOB), or keyword search (tx_id, account_id, lien_id).
+        Returns comprehensive total history of all liens recorded across banks (PostgreSQL-backed).
         """
+        pg_rows = self._query_pg_liens(limit=limit, status=status, bank=bank, search=search)
+        if pg_rows:
+            return pg_rows
         with self._lock:
             all_list = list(self.active_liens.values())
             # Sort latest first
@@ -195,7 +261,25 @@ class ControlledFundsLienLayer:
             return filtered
 
     def get_summary_metrics(self) -> Dict[str, Any]:
-        """Returns aggregate lien layer statistics and full active/historical lien dossier."""
+        """Returns aggregate lien layer statistics from PostgreSQL safety store (+ cache)."""
+        pg_all = self._query_pg_liens(limit=300)
+        if pg_all:
+            active = [l for l in pg_all if l.get("is_active", False)]
+            released = [l for l in pg_all if l.get("status") in ("RELEASED_TO_RECEIVER", "RELEASED")]
+            refunded = [l for l in pg_all if l.get("status") in ("REFUNDED_TO_SENDER", "EXPIRED_REFUND", "EXPIRED_REFUNDED")]
+            recent_sorted = pg_all[:150]
+            return {
+                "total_liens_recorded": len(pg_all),
+                "active_liens_count": len(active),
+                "released_liens_count": len(released),
+                "refunded_liens_count": len(refunded),
+                "restricted_liens_count": len([l for l in active if l.get("status") == "HELD"]),
+                "frozen_liens_count": len([l for l in active if l.get("status") == "HELD_SHADOW"]),
+                "total_held_amount": sum(l.get("amount", 0) for l in active),
+                "total_released_amount": sum(l.get("amount", 0) for l in released),
+                "recent_liens": recent_sorted,
+                "all_liens": recent_sorted,
+            }
         with self._lock:
             all_items = list(self.active_liens.values())
             active = [l for l in all_items if l.get("is_active", False)]

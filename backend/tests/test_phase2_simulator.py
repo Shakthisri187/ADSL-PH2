@@ -118,9 +118,9 @@ def test_receiver_credited_only_on_settle_and_release_and_refund_work():
                 cur.execute("SELECT current_balance FROM accounts WHERE account_id = %s", (r_acc,))
                 assert cur.fetchone()[0] == 20000
 
-        # Release -> RELEASED (NOW receiver is credited for real!)
+        # Release -> RELEASED_TO_RECEIVER (NOW receiver is credited for real!)
         rel = pipe.release_held_transaction("SBI", tx1)
-        assert rel["lifecycle_state"] == "RELEASED"
+        assert rel["lifecycle_state"] == "RELEASED_TO_RECEIVER"
         assert rel["receiver_balance_after"] == 50000
         with get_conn("AXIS") as rconn:
             with rconn.cursor() as cur:
@@ -147,7 +147,7 @@ def test_receiver_credited_only_on_settle_and_release_and_refund_work():
         assert rec2.sender_view.observable_status == "pending"
 
         ref = pipe.refund_held_transaction("SBI", tx2)
-        assert ref["lifecycle_state"] == "REFUNDED"
+        assert ref["lifecycle_state"] == "REFUNDED_TO_SENDER"
         assert ref["sender_balance_after"] == 120000
 
         # Scoring payloads never contain forbidden ground-truth labels
