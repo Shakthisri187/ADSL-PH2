@@ -33,6 +33,7 @@ class ADSLSettings(BaseModel):
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-2.5-flash")
     gemini_embed_model: str = Field(default="gemini-embedding-001")
+    use_learned_bank_models: bool = Field(default=True)
 
     def bank_dsn(self, bank_name: str) -> str:
         b = bank_name.strip().upper()
@@ -80,4 +81,5 @@ def get_settings() -> ADSLSettings:
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
         gemini_embed_model=os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
+        use_learned_bank_models=os.environ.get("ADSL_USE_LEARNED_BANK_MODELS", "true").strip().lower() in ("1", "true", "yes"),
     )
