@@ -46,9 +46,10 @@ def ensure_test_database(db_name: str | None = None) -> str:
     try:
         base_schema = os.path.join(BACKEND_DIR, "database", "schema.sql")
         bank_mig = os.path.join(BACKEND_DIR, "migrations", "bank", "001_phase1_bank_schema.sql")
-        central_mig = os.path.join(BACKEND_DIR, "migrations", "central", "001_phase1_central_schema.sql")
+        central_dir = os.path.join(BACKEND_DIR, "migrations", "central")
+        central_migs = [os.path.join(central_dir, f) for f in sorted(os.listdir(central_dir)) if f.endswith(".sql")]
         with test_conn.cursor() as cur:
-            for sql_file in (base_schema, bank_mig, central_mig):
+            for sql_file in [base_schema, bank_mig] + central_migs:
                 with open(sql_file, "r", encoding="utf-8") as f:
                     cur.execute(f.read())
         test_conn.commit()
