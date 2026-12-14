@@ -135,6 +135,13 @@ class MixRequest(BaseModel):
     mix_mode: Optional[str] = "balanced"
 
 
+try:
+    from ml_banks.api_routes import bank_models_router
+    app.include_router(bank_models_router)
+except Exception as _ml_route_err:
+    print(f"[main] Could not register bank_models_router: {_ml_route_err}")
+
+
 # Core Simulator Control Endpoints
 
 @app.get("/api/status")

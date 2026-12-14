@@ -105,6 +105,13 @@ def get_account_report_direct(bank: str, account_id: str):
     return get_account_report(account_id=account_id, bank=bank)
 
 
+try:
+    from ml_banks.api_routes import bank_models_router
+    app.include_router(bank_models_router)
+except Exception as _ml_route_err:
+    print(f"[risk_api] Could not register bank_models_router: {_ml_route_err}")
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("risk_api:app", host="127.0.0.1", port=8001, reload=True)
