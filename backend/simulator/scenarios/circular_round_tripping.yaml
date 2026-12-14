@@ -1,0 +1,21 @@
+scenario_id: circular_round_tripping
+version: "1.0"
+name: Circular Round-Tripping
+description: Closed-loop layering cycling funds back to the originator account across intermediate mule hops.
+pattern_type: CIRCULAR_ROUND_TRIPPING
+default_params:
+  chain_length: 4
+  hop_delay_sec: 180
+  split_pattern: "cycle-return"
+  amount: 60000
+  num_mules: 3
+  banks_used: ["AXIS", "IOB", "SBI"]
+  channels: ["IMPS", "BANK_TRANSFER", "UPI"]
+  max_adaptations: 5
+adaptation_options:
+  - slow_down
+  - switch_route
+  - split_smaller
+  - drop_mule
+  - retry
+  - abort

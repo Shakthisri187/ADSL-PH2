@@ -1,0 +1,21 @@
+scenario_id: layered_cross_bank_chain
+version: "1.0"
+name: Layered Cross-Bank Chain
+description: Multi-hop sequential fund layering strictly crossing distinct bank ledgers (SBI -> AXIS -> IOB).
+pattern_type: LAYERED_CROSS_BANK_CHAIN
+default_params:
+  chain_length: 4
+  hop_delay_sec: 90
+  split_pattern: "serial-decay-0.92"
+  amount: 75000
+  num_mules: 4
+  banks_used: ["SBI", "AXIS", "IOB"]
+  channels: ["IMPS", "NEFT", "UPI"]
+  max_adaptations: 5
+adaptation_options:
+  - switch_route
+  - slow_down
+  - split_smaller
+  - drop_mule
+  - retry
+  - abort

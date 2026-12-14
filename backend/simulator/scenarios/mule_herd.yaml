@@ -1,0 +1,22 @@
+scenario_id: mule_herd
+version: "1.0"
+name: Mule Herd (Dormant / Newly Opened Recruitment)
+description: Recruits dormant or newly opened accounts to absorb burst inflows and disperse onward.
+pattern_type: MULE_HERD
+default_params:
+  chain_length: 5
+  hop_delay_sec: 60
+  split_pattern: "fan-in-out"
+  amount: 80000
+  num_mules: 5
+  recruit_dormant_or_new: true
+  banks_used: ["AXIS", "SBI", "IOB"]
+  channels: ["UPI", "IMPS"]
+  max_adaptations: 5
+adaptation_options:
+  - drop_mule
+  - split_smaller
+  - slow_down
+  - switch_route
+  - retry
+  - abort

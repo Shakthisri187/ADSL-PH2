@@ -1,0 +1,21 @@
+scenario_id: scam_push_rapid_onward
+version: "1.0"
+name: Scam-Victim Push Payment + Rapid Onward Transfer
+description: Initial push payment from a victim into a primary mule immediately forwarded across secondary accounts.
+pattern_type: SCAM_PUSH_RAPID_ONWARD
+default_params:
+  chain_length: 4
+  hop_delay_sec: 45
+  split_pattern: "push-then-relay"
+  amount: 68000
+  num_mules: 4
+  banks_used: ["SBI", "AXIS", "IOB"]
+  channels: ["UPI", "IMPS"]
+  max_adaptations: 5
+adaptation_options:
+  - slow_down
+  - split_smaller
+  - drop_mule
+  - switch_route
+  - retry
+  - abort

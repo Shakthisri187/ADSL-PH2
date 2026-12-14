@@ -1,0 +1,21 @@
+scenario_id: rapid_cash_out
+version: "1.0"
+name: Rapid Cash-Out
+description: Multi-hop electronic transfer converging into cash-heavy merchant/agent channel exit.
+pattern_type: RAPID_CASH_OUT
+default_params:
+  chain_length: 3
+  hop_delay_sec: 60
+  split_pattern: "serial-cash-exit"
+  amount: 55000
+  num_mules: 3
+  banks_used: ["AXIS", "IOB", "SBI"]
+  channels: ["IMPS", "CASH_AGENT"]
+  max_adaptations: 5
+adaptation_options:
+  - switch_route
+  - split_smaller
+  - slow_down
+  - drop_mule
+  - retry
+  - abort

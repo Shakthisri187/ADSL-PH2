@@ -1,0 +1,22 @@
+scenario_id: account_takeover_burst
+version: "1.0"
+name: Account Takeover Burst
+description: Simulates compromised account accessed from a newly bound untrusted device draining via rapid bursts.
+pattern_type: ACCOUNT_TAKEOVER_BURST
+default_params:
+  chain_length: 3
+  hop_delay_sec: 30
+  split_pattern: "rapid-drain-split"
+  amount: 95000
+  num_mules: 3
+  new_device_spoof: true
+  banks_used: ["SBI", "AXIS", "IOB"]
+  channels: ["UPI", "IMPS"]
+  max_adaptations: 4
+adaptation_options:
+  - split_smaller
+  - slow_down
+  - switch_route
+  - retry
+  - drop_mule
+  - abort

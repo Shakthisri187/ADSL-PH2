@@ -1,0 +1,21 @@
+scenario_id: smurfing_fan_out
+version: "1.0"
+name: Smurfing / Structured Fan-Out
+description: Splits a larger illicit pool into structured sub-amounts dispatched across multiple mule accounts.
+pattern_type: SMURFING_FAN_OUT
+default_params:
+  chain_length: 4
+  hop_delay_sec: 120
+  split_pattern: "3-way-even"
+  amount: 90000
+  num_mules: 4
+  banks_used: ["SBI", "AXIS", "IOB"]
+  channels: ["IMPS", "UPI"]
+  max_adaptations: 5
+adaptation_options:
+  - split_smaller
+  - switch_route
+  - slow_down
+  - drop_mule
+  - retry
+  - abort
