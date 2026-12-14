@@ -98,12 +98,10 @@ class OperatorSubmissionReceipt(BaseModel):
     sender_view: SenderObservableOutcome
 
 
-def _neutral_default_scorer(_payload: Dict[str, Any]) -> DecisionOutcome:
-    """
-    Placeholder neutral callback before Phase 3 learned models are attached.
-    Contains zero hand-coded risk rules or thresholds.
-    """
-    return DecisionOutcome(decision="ALLOW", model_version="phase2-neutral-passthrough")
+def _default_learned_bank_scorer(payload: Dict[str, Any]) -> DecisionOutcome:
+    """Sole live per-bank learned scorer (Phase 3 switchover complete)."""
+    from ml_banks.predictor import score_submission_with_bank_model
+    return score_submission_with_bank_model(payload)
 
 
 def build_sanitized_scoring_payload(
@@ -149,21 +147,12 @@ def to_sender_observable_status(lifecycle_state: str) -> ObservableStatus:
     return "pending"
 
 
-def _default_flagged_bank_scorer(payload: Dict[str, Any]) -> DecisionOutcome:
-    """Feature-flagged Phase 3 switchover between neutral fallback and per-bank learned models."""
-    from adsl_core.config import get_settings
-    if get_settings().use_learned_bank_models:
-        from ml_banks.predictor import score_submission_with_bank_model
-        return score_submission_with_bank_model(payload)
-    return _neutral_default_scorer(payload)
-
-
 class UnifiedSubmissionPipeline:
     def __init__(
         self,
         scoring_callback: Optional[Callable[[Dict[str, Any]], DecisionOutcome]] = None,
     ):
-        self._scoring_callback = scoring_callback or _default_flagged_bank_scorer
+        self._scoring_callback = scoring_callback or _default_learned_bank_scorer
 
     def set_scoring_callback(self, fn: Callable[[Dict[str, Any]], DecisionOutcome]) -> None:
         self._scoring_callback = fn

@@ -43,6 +43,8 @@ def assess_transaction_risk(
         "receiver_risk_score": 0.0,
     }
 
+    # TODO(phase3): Deprecated legacy rule-based scoring engine; retained only for baseline-rules
+    # ablation comparison. Live v2 pipeline uses per-bank learned models in ml_banks.predictor.
     # ── 1. Sender-Side Risk Assessment ──────────────────────────────────────
     try:
         sender_conn = conns[sender_bank]

@@ -221,7 +221,7 @@ class AdaptiveAttackerRunner:
                             """
                             SELECT account_id, current_balance, COALESCE(home_location, 'Chennai')
                             FROM accounts
-                            WHERE account_status = 'ACTIVE' AND current_balance >= %s
+                            WHERE account_status = 'ACTIVE' AND (current_balance - COALESCE(held_balance, 0)) >= %s
                             ORDER BY account_id ASC LIMIT 25
                             """,
                             (min_origin_balance,),
@@ -395,6 +395,20 @@ class AdaptiveAttackerRunner:
                 r_acc = backup_mules[0]
 
             amt = max(1000, int(hop["amount"]))
+            with get_conn(s_acc["bank"]) as b_conn:
+                with b_conn.cursor() as b_cur:
+                    b_cur.execute(
+                        "SELECT current_balance - COALESCE(held_balance, 0) FROM accounts WHERE account_id = %s",
+                        (s_acc["account_id"],),
+                    )
+                    bal_row = b_cur.fetchone()
+                    avail_bal = int(bal_row[0] or 0) if bal_row else 0
+            if avail_bal < amt:
+                if avail_bal >= 500:
+                    amt = max(500, avail_bal // 2)
+                else:
+                    fsm_state = "ABORTED"
+                    break
             ch = hop.get("channel_hint") or params.channels[channel_idx % len(params.channels)]
 
             # Deterministic transaction ID tied to (run_id, step_idx)

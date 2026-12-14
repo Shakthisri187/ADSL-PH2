@@ -178,7 +178,11 @@ def test_manual_preview_and_hop_by_hop_chain():
             )
             cur.execute("INSERT INTO account_behavior_profile (account_id, bank_name) VALUES (%s, 'IOB')", (r2_acc,))
 
-    orch = UnifiedSimulatorOrchestrator(pipeline=UnifiedSubmissionPipeline())
+    orch = UnifiedSimulatorOrchestrator(
+        pipeline=UnifiedSubmissionPipeline(
+            scoring_callback=lambda _p: DecisionOutcome(decision="ALLOW", model_version="test-manual-allow")
+        )
+    )
     chain_id = None
     try:
         prev = orch.preview_pair("SBI", s_acc, "AXIS", m_acc)
@@ -278,18 +282,26 @@ def test_attacker_adapts_after_hold_across_all_policies():
 
 
 def test_scenario_reproducible_by_seed_and_replay_and_mixed():
-    runner = AdaptiveAttackerRunner(pipeline=UnifiedSubmissionPipeline())
+    det_pipe = UnifiedSubmissionPipeline(
+        scoring_callback=lambda _p: DecisionOutcome(decision="ALLOW", model_version="test-replay-allow")
+    )
+    runner = AdaptiveAttackerRunner(pipeline=det_pipe)
     r1 = runner.run_scenario(scenario_id="circular_round_tripping", policy_type="scripted", seed=8888, param_overrides={"amount": 24000})
     r2 = runner.replay_run(r1["run_id"])
 
     assert r2["seed"] == r1["seed"] == 8888
     assert r2["scenario_id"] == r1["scenario_id"]
     assert r2["stats"]["money_through"] == r1["stats"]["money_through"]
-    assert [d["amount"] for d in r2["decisions"]] == [d["amount"] for d in r1["decisions"]]
-    assert [d["channel"] for d in r2["decisions"]] == [d["channel"] for d in r1["decisions"]]
+    assert [d.get("action") for d in r2["decisions"]] == [d.get("action") for d in r1["decisions"]]
+    assert [d.get("amount") for d in r2["decisions"]] == [d.get("amount") for d in r1["decisions"]]
+    assert [d.get("channel") for d in r2["decisions"]] == [d.get("channel") for d in r1["decisions"]]
 
     # Test Automated start / pause / speed / resume / stop lifecycle + Mixed run
-    orch = UnifiedSimulatorOrchestrator(pipeline=UnifiedSubmissionPipeline())
+    orch = UnifiedSimulatorOrchestrator(
+        pipeline=UnifiedSubmissionPipeline(
+            scoring_callback=lambda _p: DecisionOutcome(decision="ALLOW", model_version="test-manual-allow")
+        )
+    )
     st = orch.start_automated(AutomatedConfig(seed=42, rate_per_sec=5.0, speed=2.0, hard_negative_ratio=0.3))
     assert st["running"] is True
     time.sleep(0.15)
