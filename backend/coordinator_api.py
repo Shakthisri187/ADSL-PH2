@@ -6,11 +6,14 @@ Run with: uvicorn coordinator_api:app --port 8002 --reload
 
 import os
 import sys
+from contextlib import asynccontextmanager
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '.')))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from adsl_core.http import configure_service
+from adsl_core.logging import get_logger
 from coordinator.api_routes import coordinator_router
 from coordinator.bank_endpoints import bank_risk_share_router
 from coordinator.adsl_api_routes import adsl_router
@@ -21,11 +24,28 @@ from investigations.schema import initialize_phase2_tables
 from api_v1.routes import v1_router, wire_red_team_to_blue_team
 from phase2.schema import initialize_master_phase2_tables
 
+_logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        initialize_phase2_tables()
+        initialize_master_phase2_tables()
+        wire_red_team_to_blue_team()
+    except Exception as exc:
+        _logger.warning("Phase 2 startup init error", extra={"extra_fields": {"error": str(exc)}})
+    yield
+
+
 app = FastAPI(
-    title="ADSL API",
+    title="ADSL Coordinator API",
     description="Autonomous Decentralized Security Layer (ADSL) — Central Transaction Processing & Mule Forensics (Port 8002)",
     version="2.0.0",
+    lifespan=lifespan,
 )
+
+configure_service(app, service_name="adsl-coordinator-api", port=8002)
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,16 +62,6 @@ app.include_router(network_router)
 app.include_router(gnn_router)
 app.include_router(investigations_router)
 app.include_router(v1_router)
-
-
-@app.on_event("startup")
-def on_phase2_startup():
-    try:
-        initialize_phase2_tables()
-        initialize_master_phase2_tables()
-        wire_red_team_to_blue_team()
-    except Exception as exc:
-        print(f"[STARTUP] Phase 2 table init: {exc}")
 
 # Direct aliases for /adsl/... matching specification
 @app.post("/adsl/transaction")
@@ -147,7 +157,6 @@ def root():
 
 if __name__ == "__main__":
     import uvicorn
-    print("Starting ADSL / Coordinator API on http://localhost:8002 ...")
-    uvicorn.run("coordinator_api:app", host="0.0.0.0", port=8002, reload=True)
+    uvicorn.run("coordinator_api:app", host="127.0.0.1", port=8002, reload=True)
 
 

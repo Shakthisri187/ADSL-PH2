@@ -1,49 +1,21 @@
 """
+# TODO(cleanup): DEPRECATED duplicate DB helper — migrate callers to adsl_core.db.get_conn().
 Database connection manager for multi-bank simulation.
-Provides direct psycopg2 connections to sbi_db, axis_db, and iob_db using .env configuration.
 """
 
-import os
-from typing import Dict
 from datetime import datetime
+from typing import Dict
 import psycopg2
-from dotenv import load_dotenv
-
-# Load environment variables from backend/.env
-dotenv_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '.env'))
-load_dotenv(dotenv_path)
+from adsl_core.config import get_settings
 
 BANK_NAMES = ["SBI", "AXIS", "IOB"]
 
 
 def get_bank_connection(bank_name: str) -> psycopg2.extensions.connection:
-    """
-    Returns a live psycopg2 connection for the specified bank (SBI, AXIS, or IOB).
-    """
     b = bank_name.upper()
     if b not in BANK_NAMES:
         raise ValueError(f"Unknown bank '{bank_name}'. Must be one of {BANK_NAMES}")
-
-    env_var = f"{b}_DATABASE_URL"
-    db_url = os.environ.get(env_var)
-
-    if db_url:
-        return psycopg2.connect(db_url)
-
-    # Fallback to standard environment parameters
-    host = os.environ.get("POSTGRES_HOST", "localhost")
-    port = os.environ.get("POSTGRES_PORT", "5432")
-    user = os.environ.get("POSTGRES_USER", "postgres")
-    password = os.environ.get("POSTGRES_PASSWORD", "postgres")
-    db_name = f"{b.lower()}_db"
-
-    return psycopg2.connect(
-        dbname=db_name,
-        user=user,
-        password=password,
-        host=host,
-        port=port
-    )
+    return psycopg2.connect(get_settings().bank_dsn(b))
 
 
 def get_all_bank_connections() -> Dict[str, psycopg2.extensions.connection]:

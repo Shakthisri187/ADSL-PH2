@@ -10,12 +10,28 @@ Shared core package for ADSL platform:
 """
 
 from .config import get_settings, ADSLSettings
+from .errors import (
+    ADSLError,
+    AccountingInvariantError,
+    AuthorizationError,
+    DatabaseError,
+    NotFoundError,
+    ValidationError,
+)
+from .http import configure_service
 from .logging import get_logger, set_request_id, get_request_id
 from .signing import tokenize_account, compute_sha256_hash
 
 __all__ = [
     "get_settings",
     "ADSLSettings",
+    "ADSLError",
+    "AccountingInvariantError",
+    "AuthorizationError",
+    "DatabaseError",
+    "NotFoundError",
+    "ValidationError",
+    "configure_service",
     "get_logger",
     "set_request_id",
     "get_request_id",

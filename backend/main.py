@@ -13,6 +13,11 @@ from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from adsl_core.http import configure_service
+from adsl_core.logging import get_logger
+
+_logger = get_logger(__name__)
+
 from simulator.config import (
     SimulatorConfig,
     BANK_NAMES,
@@ -38,21 +43,43 @@ def get_or_init_simulator() -> LiveTransactionSimulator:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("[SERVER] Initializing and Starting Live Transaction Simulator...")
+    _logger.info("Initializing Transaction Simulator Service")
+    try:
+        initialize_xgboost_tables()
+    except Exception as e:
+        _logger.warning("XGBoost table init error", extra={"extra_fields": {"error": str(e)}})
+    try:
+        initialize_gnn_tables()
+    except Exception as e:
+        _logger.warning("GNN table init error", extra={"extra_fields": {"error": str(e)}})
+    try:
+        initialize_phase2_tables()
+        initialize_master_phase2_tables()
+        wire_red_team_to_blue_team()
+    except Exception as e:
+        _logger.warning("Phase 2 table init error", extra={"extra_fields": {"error": str(e)}})
+    try:
+        from gnn_detection.predictor import GLOBAL_GNN_PREDICTOR
+        _logger.info("GNN Predictor status", extra={"extra_fields": {"status": GLOBAL_GNN_PREDICTOR.get_status()["status"]}})
+    except Exception as e:
+        _logger.warning("GNN predictor load error", extra={"extra_fields": {"error": str(e)}})
+
     sim = get_or_init_simulator()
     sim.start_background()
     yield
-    print("[SERVER] Shutting down Live Transaction Simulator...")
+    _logger.info("Shutting down Transaction Simulator Service")
     if simulator_instance:
         simulator_instance.close()
 
 
 app = FastAPI(
-    title="Transaction Simulator API",
+    title="ADSL Transaction Simulator API",
     description="Multi-Bank Live Transaction Simulator & Single Bank Ledger Engine (Port 8000)",
     version="2.0.0",
     lifespan=lifespan,
 )
+
+configure_service(app, service_name="adsl-simulator-api", port=8000)
 
 # Enable CORS for local development
 app.add_middleware(
@@ -87,29 +114,6 @@ app.include_router(gnn_router)
 app.include_router(investigations_router)
 app.include_router(v1_router)
 # Registered network graph router
-
-
-@app.on_event("startup")
-def on_startup():
-    try:
-        initialize_xgboost_tables()
-    except Exception as e:
-        print(f"[STARTUP] XGBoost table init: {e}")
-    try:
-        initialize_gnn_tables()
-    except Exception as e:
-        print(f"[STARTUP] GNN table init: {e}")
-    try:
-        initialize_phase2_tables()
-        initialize_master_phase2_tables()
-        wire_red_team_to_blue_team()
-    except Exception as e:
-        print(f"[STARTUP] Phase 2 table init: {e}")
-    try:
-        from gnn_detection.predictor import GLOBAL_GNN_PREDICTOR
-        print(f"[STARTUP] GNN Predictor status: {GLOBAL_GNN_PREDICTOR.get_status()['status']}")
-    except Exception as e:
-        print(f"[STARTUP] GNN predictor load: {e}")
 
 
 # Request / Response Models
@@ -687,5 +691,5 @@ def get_account_report_endpoint(bank: str, account_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
 

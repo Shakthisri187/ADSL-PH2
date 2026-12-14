@@ -6,11 +6,14 @@ Run with: uvicorn risk_api:app --port 8001 --reload
 
 import os
 import sys
+from contextlib import asynccontextmanager
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '.')))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from adsl_core.http import configure_service
+from adsl_core.logging import get_logger
 from risk_engine.api_routes import router as risk_router
 from xgboost_risk.api_routes import xgboost_router
 from coordinator.api_routes import coordinator_router
@@ -23,11 +26,30 @@ from investigations.schema import initialize_phase2_tables
 from risk_engine.account_risk_profile import initialize_all_account_risk_tables, get_stored_account_risk_profile
 from simulator.db_connection import get_bank_connection, BANK_NAMES
 
+_logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        initialize_all_account_risk_tables()
+    except Exception as e:
+        _logger.warning("Risk profile init error", extra={"extra_fields": {"error": str(e)}})
+    try:
+        initialize_phase2_tables()
+    except Exception as e:
+        _logger.warning("Phase 2 table init error", extra={"extra_fields": {"error": str(e)}})
+    yield
+
+
 app = FastAPI(
-    title="Bank Risk API",
+    title="ADSL Bank Risk API",
     description="Bank-Level Behavioural Risk Provider & Analytics API (Port 8001)",
     version="2.0.0",
+    lifespan=lifespan,
 )
+
+configure_service(app, service_name="adsl-bank-risk-api", port=8001)
 
 app.add_middleware(
     CORSMiddleware,
@@ -44,17 +66,6 @@ app.include_router(bank_risk_share_router)
 app.include_router(gnn_router)
 app.include_router(network_router)
 app.include_router(investigations_router)
-
-@app.on_event("startup")
-def on_startup():
-    try:
-        initialize_all_account_risk_tables()
-    except Exception as e:
-        print(f"[STARTUP] Error initializing risk profile tables: {e}")
-    try:
-        initialize_phase2_tables()
-    except Exception as e:
-        print(f"[STARTUP] Phase 2 table init: {e}")
 
 @app.get("/")
 def root():
@@ -96,7 +107,6 @@ def get_account_report_direct(bank: str, account_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    print("Starting Bank Risk API on http://localhost:8001 ...")
-    uvicorn.run("risk_api:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("risk_api:app", host="127.0.0.1", port=8001, reload=True)
 
 
