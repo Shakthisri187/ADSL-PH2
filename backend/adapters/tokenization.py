@@ -35,14 +35,9 @@ def tokenize_account_id(bank: str, account_id: str) -> str:
     Produces a deterministic, collision-resistant HMAC-SHA256 cross-bank token:
     e.g. 'SBI-A0076' -> 'TOK_SBI_4F91A2B3C4D5'
     """
-    norm_bank = (bank or "UNK").strip().upper()
-    norm_acc = (account_id or "").strip().upper()
-    digest = hmac.new(
-        _get_hmac_secret(),
-        f"{norm_bank}:{norm_acc}".encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()[:12].upper()
-    return f"TOK_{norm_bank}_{digest}"
+    from adsl_core.signing import tokenize_account
+
+    return tokenize_account(bank, account_id)
 
 
 def authorize_bank_access(actor_bank_scope: str, target_bank: str) -> bool:
