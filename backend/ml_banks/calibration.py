@@ -110,14 +110,51 @@ class CalibratedConformalWrapper:
         self.mapie.conformalize(x_conf, y_conf)
         return self
 
+    def _ensure_lac_q_hat(self) -> float | None:
+        q = getattr(self, "_lac_q_hat", None)
+        if q is not None:
+            return float(q)
+        if self.mapie is None:
+            return None
+        mc = getattr(self.mapie, "_mapie_classifier", None)
+        cs = getattr(mc, "conformity_scores_", None) if mc is not None else None
+        if cs is not None and len(cs) > 0:
+            n = len(cs)
+            level = min(1.0, float(np.ceil((n + 1) * (1.0 - self.alpha)) / n))
+            q_val = float(np.quantile(cs, level, method="higher"))
+            self._lac_q_hat = q_val
+            return q_val
+        return None
+
     def predict_with_conformal(self, logits: np.ndarray) -> Tuple[np.ndarray, list[ConformalLabel]]:
-        x_in = np.asarray(logits, dtype=np.float64).reshape(-1, 1)
-        probs = np.clip(self.estimator.predict_proba(x_in)[:, 1], 0.0, 1.0)
+        arr = np.asarray(logits, dtype=np.float64).reshape(-1)
+        cal = self.estimator.calibrator_
+        if isinstance(cal, LogisticRegression):
+            z = cal.coef_[0, 0] * arr + cal.intercept_[0]
+            probs = 1.0 / (1.0 + np.exp(-np.clip(z, -30.0, 30.0)))
+            probs = np.clip(probs, 1e-4, 1.0 - 1e-4)
+        else:
+            probs = np.clip(self.estimator.predict_proba(arr.reshape(-1, 1))[:, 1], 0.0, 1.0)
+
         if self.mapie is None:
             return probs, ["UNCERTAIN" for _ in range(len(probs))]
 
-        _y_pred, y_set = self.mapie.predict_set(x_in)
-        labels: list[ConformalLabel] = []
+        q_hat = self._ensure_lac_q_hat()
+        if q_hat is not None:
+            labels: list[ConformalLabel] = []
+            for p in probs:
+                in_0 = (p <= q_hat)
+                in_1 = ((1.0 - p) <= q_hat)
+                if in_1 and not in_0:
+                    labels.append("CONFIDENT_FRAUD")
+                elif in_0 and not in_1:
+                    labels.append("CONFIDENT_GENUINE")
+                else:
+                    labels.append("UNCERTAIN")
+            return probs, labels
+
+        _y_pred, y_set = self.mapie.predict_set(arr.reshape(-1, 1))
+        labels = []
         for i in range(len(probs)):
             in_0 = bool(y_set[i, 0, 0])
             in_1 = bool(y_set[i, 1, 0])

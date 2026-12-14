@@ -147,6 +147,12 @@ try:
 except Exception as _safety_route_err:
     print(f"[main] Could not register safety_router: {_safety_route_err}")
 
+try:
+    from coordinator_v2.api_routes import coordinator_v2_router
+    app.include_router(coordinator_v2_router)
+except Exception as _coord_v2_err:
+    print(f"[main] Could not register coordinator_v2_router: {_coord_v2_err}")
+
 
 # Core Simulator Control Endpoints
 

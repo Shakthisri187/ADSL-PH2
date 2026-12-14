@@ -69,6 +69,12 @@ try:
 except Exception as _safety_route_err:
     _logger.warning("Could not register safety_router", extra={"extra_fields": {"error": str(_safety_route_err)}})
 
+try:
+    from coordinator_v2.api_routes import coordinator_v2_router
+    app.include_router(coordinator_v2_router)
+except Exception as _coord_v2_err:
+    _logger.warning("Could not register coordinator_v2_router", extra={"extra_fields": {"error": str(_coord_v2_err)}})
+
 # Direct aliases for /adsl/... matching specification
 @app.post("/adsl/transaction")
 def adsl_tx_direct(req: dict):

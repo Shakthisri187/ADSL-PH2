@@ -1,4 +1,6 @@
 """
+# TODO(phase5): Deprecated legacy rule-threshold coordinator — preserved only for
+# baseline-rules ablation; live transactions use coordinator_v2.orchestrator.
 Coordinator Service Orchestration.
 Communicates strictly with participating banks to request risk indicators,
 synthesizes coordinated decisions, and stores results independently.

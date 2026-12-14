@@ -46,13 +46,13 @@ class BankModelPredictor:
 
     def ensure_loaded(self, force_reload: bool = False) -> bool:
         with self._lock:
+            if (not force_reload) and self._model is not None and self._loaded_version is not None:
+                return True
             rec = get_active_model_record(self.bank_name)
             if not rec:
                 return False
             ver = rec["model_version"]
             ckpt_path = rec["artifact_path"]
-            if (not force_reload) and self._loaded_version == ver and self._model is not None:
-                return True
             if not os.path.exists(ckpt_path):
                 logger.warning("Model checkpoint missing", extra={"extra_fields": {"bank": self.bank_name, "path": ckpt_path}})
                 return False

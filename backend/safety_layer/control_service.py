@@ -271,8 +271,12 @@ class MoneySafetyControlService:
         s_bank = sender_bank.strip().upper()
         r_bank = receiver_bank.strip().upper()
         dec = decision.strip().upper()
-        if dec not in ("LIEN", "WATCH", "HONEYPOT"):
+        if dec not in ("LIEN", "CHALLENGE", "WATCH", "HONEYPOT"):
             raise ValidationError(f"Invalid safety hold decision: {decision}")
+
+        stepup_challenge = dec == "CHALLENGE"
+        if stepup_challenge:
+            dec = "LIEN"
 
         suspense_acc = suspense_account_id(s_bank)
         hold_id = f"HOLD_{uuid.uuid4().hex[:12].upper()}"
@@ -385,7 +389,11 @@ class MoneySafetyControlService:
                         simulation_source, seed_tag,
                     ),
                 )
-                hold_scope = "WATCH_CREDIT_LIEN" if dec == "WATCH" else ("HONEYPOT_TRAP" if dec == "HONEYPOT" else ("ACCOUNT_LIEN" if block_sender_outflow else "TRANSACTION"))
+                hold_scope = (
+                    "STEPUP_CHALLENGE"
+                    if stepup_challenge
+                    else ("WATCH_CREDIT_LIEN" if dec == "WATCH" else ("HONEYPOT_TRAP" if dec == "HONEYPOT" else ("ACCOUNT_LIEN" if block_sender_outflow else "TRANSACTION")))
+                )
                 scur.execute(
                     """
                     INSERT INTO lien_holds (

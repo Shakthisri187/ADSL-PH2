@@ -138,6 +138,12 @@ def promote_model_version(model_name: str, target_version: str, actor: str = "OP
                 bank_scope=bank_name or "CONSORTIUM",
                 payload={"model_name": model_name, "artifact_hash": artifact_hash},
             )
+    if bank_name and bank_name.upper() in ("SBI", "AXIS", "IOB"):
+        try:
+            from .predictor import reload_bank_predictor
+            reload_bank_predictor(bank_name.upper())
+        except Exception:
+            pass
     return {"model_name": model_name, "active_version": target_version, "bank_name": bank_name, "status": "ACTIVE"}
 
 
@@ -207,6 +213,12 @@ def rollback_model_version(
                 bank_scope=bank_name or "CONSORTIUM",
                 payload={"model_name": model_name, "rolled_back_from": current_active, "restored_version": chosen_ver},
             )
+    if bank_name and bank_name.upper() in ("SBI", "AXIS", "IOB"):
+        try:
+            from .predictor import reload_bank_predictor
+            reload_bank_predictor(bank_name.upper())
+        except Exception:
+            pass
     return {
         "model_name": model_name,
         "bank_name": bank_name,

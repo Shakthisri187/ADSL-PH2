@@ -41,7 +41,7 @@ from adsl_core.signing import tokenize_account
 logger = get_logger(__name__)
 
 BankLiteral = Literal["SBI", "AXIS", "IOB"]
-DecisionType = Literal["ALLOW", "WATCH", "LIEN", "HONEYPOT"]
+DecisionType = Literal["ALLOW", "CHALLENGE", "WATCH", "LIEN", "HONEYPOT"]
 ObservableStatus = Literal["processing", "completed", "pending", "refunded"]
 
 FORBIDDEN_LEAK_KEYS = frozenset(
@@ -101,10 +101,10 @@ class OperatorSubmissionReceipt(BaseModel):
     sender_view: SenderObservableOutcome
 
 
-def _default_learned_bank_scorer(payload: Dict[str, Any]) -> DecisionOutcome:
-    """Sole live per-bank learned scorer (Phase 3 switchover complete)."""
-    from ml_banks.predictor import score_submission_with_bank_model
-    return score_submission_with_bank_model(payload)
+def _default_phase5_coordinator_scorer(payload: Dict[str, Any]) -> DecisionOutcome:
+    """Sole live Phase 5 6-stage coordinator & RL decision policy scorer."""
+    from coordinator_v2.orchestrator import score_submission_with_phase5_coordinator
+    return score_submission_with_phase5_coordinator(payload)
 
 
 def build_sanitized_scoring_payload(
@@ -155,7 +155,7 @@ class UnifiedSubmissionPipeline:
         self,
         scoring_callback: Optional[Callable[[Dict[str, Any]], DecisionOutcome]] = None,
     ):
-        self._scoring_callback = scoring_callback or _default_learned_bank_scorer
+        self._scoring_callback = scoring_callback or _default_phase5_coordinator_scorer
 
     def set_scoring_callback(self, fn: Callable[[Dict[str, Any]], DecisionOutcome]) -> None:
         self._scoring_callback = fn
