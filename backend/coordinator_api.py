@@ -75,6 +75,12 @@ try:
 except Exception as _coord_v2_err:
     _logger.warning("Could not register coordinator_v2_router", extra={"extra_fields": {"error": str(_coord_v2_err)}})
 
+try:
+    from learning_review.api_routes import review_learning_router
+    app.include_router(review_learning_router)
+except Exception as _rev_learn_err:
+    _logger.warning("Could not register review_learning_router", extra={"extra_fields": {"error": str(_rev_learn_err)}})
+
 # Direct aliases for /adsl/... matching specification
 @app.post("/adsl/transaction")
 def adsl_tx_direct(req: dict):

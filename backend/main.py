@@ -153,6 +153,12 @@ try:
 except Exception as _coord_v2_err:
     print(f"[main] Could not register coordinator_v2_router: {_coord_v2_err}")
 
+try:
+    from learning_review.api_routes import review_learning_router
+    app.include_router(review_learning_router)
+except Exception as _rev_learn_err:
+    print(f"[main] Could not register review_learning_router: {_rev_learn_err}")
+
 
 # Core Simulator Control Endpoints
 
