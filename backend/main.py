@@ -103,6 +103,7 @@ from investigations.api_routes import investigations_router
 from investigations.schema import initialize_phase2_tables
 from api_v1.routes import v1_router, wire_red_team_to_blue_team
 from phase2.schema import initialize_master_phase2_tables
+from simulator.v2_routes import simulator_v2_router
 
 app.include_router(risk_router)
 app.include_router(coordinator_router)
@@ -113,6 +114,7 @@ app.include_router(xgboost_router)
 app.include_router(gnn_router)
 app.include_router(investigations_router)
 app.include_router(v1_router)
+app.include_router(simulator_v2_router)
 # Registered network graph router
 
 
