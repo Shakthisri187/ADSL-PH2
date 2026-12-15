@@ -1,224 +1,166 @@
-/* ============================================================
-   RISK MONITORING DASHBOARD — GLOBAL STYLES
-   Banking Behavioural Risk Analysis System
-   ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+@import '@adsl/ui/tokens.css';
 
-:root {
-  --bg-base:        #050709;
-  --bg-surface:     #0c0e14;
-  --bg-card:        #111520;
-  --bg-card-hover:  #161a28;
-  --border:         rgba(255,255,255,0.07);
-  --border-bright:  rgba(255,255,255,0.14);
-  --text-primary:   #F0F4FF;
-  --text-secondary: #8892A8;
-  --text-muted:     #525A70;
-
-  /* Risk Level Colours */
-  --low:      #10B981;
-  --medium:   #F59E0B;
-  --high:     #F97316;
-  --critical: #EF4444;
-
-  /* Accent */
-  --accent:       #6366F1;
-  --accent-light: rgba(99,102,241,0.18);
-  --cyan:         #22D3EE;
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html { font-size: 15px; }
-
-body {
-  font-family: 'Inter', system-ui, sans-serif;
-  background: var(--bg-base);
-  color: var(--text-primary);
-  min-height: 100vh;
-  line-height: 1.55;
-}
-
-.mono { font-family: 'JetBrains Mono', monospace; }
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-base); }
-::-webkit-scrollbar-thumb { background: #2a3050; border-radius: 4px; }
-
-/* Cards */
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px 20px;
-  transition: border-color 0.2s;
-}
-.card:hover { border-color: var(--border-bright); }
-
-/* Risk level badges */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 6px;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.badge-LOW      { background: rgba(16,185,129,0.15); color: var(--low); border: 1px solid rgba(16,185,129,0.3); }
-.badge-MEDIUM   { background: rgba(245,158,11,0.15); color: var(--medium); border: 1px solid rgba(245,158,11,0.3); }
-.badge-HIGH     { background: rgba(249,115,22,0.15); color: var(--high); border: 1px solid rgba(249,115,22,0.3); }
-.badge-CRITICAL { background: rgba(239,68,68,0.18);  color: var(--critical); border: 1px solid rgba(239,68,68,0.4);
-                  box-shadow: 0 0 8px rgba(239,68,68,0.2); animation: pulse-crit 2s infinite; }
-
-@keyframes pulse-crit {
-  0%, 100% { box-shadow: 0 0 6px rgba(239,68,68,0.2); }
-  50%       { box-shadow: 0 0 14px rgba(239,68,68,0.45); }
-}
-
-/* Score bar */
-.score-bar {
-  height: 6px;
-  border-radius: 4px;
-  background: var(--border);
+/* Dashboard 2 ("Which networks are dangerous and what did we do?") */
+.d2-root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
 }
-.score-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.5s ease;
+
+.d2-main-split {
+  flex: 1;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: 60% 40%;
+  border-bottom: 1px solid var(--soc-border);
+  overflow: hidden;
 }
 
-/* Buttons */
-.btn {
-  display: inline-flex;
+/* Main 60%: Cytoscape Panel */
+.d2-graph-pane {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--soc-border);
+  min-width: 0;
+  overflow: hidden;
+  background: var(--soc-bg);
+}
+
+.d2-toolbar {
+  padding: 8px 14px;
+  background: var(--soc-surface);
+  border-bottom: 1px solid var(--soc-border);
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  transition: all 0.18s;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.btn-primary  { background: var(--accent); color: #fff; }
-.btn-primary:hover  { filter: brightness(1.12); }
-.btn-outline  { background: transparent; color: var(--text-secondary); border-color: var(--border-bright); }
-.btn-outline:hover  { background: var(--bg-card-hover); color: var(--text-primary); }
-.btn-active   { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
 
-/* Table */
-.risk-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-.risk-table th {
-  text-align: left;
-  padding: 10px 12px;
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+.d2-cy-wrap {
+  flex: 1;
+  min-height: 280px;
+  position: relative;
+}
+
+.d2-cy-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+}
+
+.d2-timeline-bar {
+  padding: 8px 14px;
+  background: var(--soc-surface);
+  border-top: 1px solid var(--soc-border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Right 40%: 5-Tab Ops Inspector */
+.d2-right-pane {
+  display: flex;
+  flex-direction: column;
+  background: var(--soc-surface);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.d2-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--soc-surface-alt);
+  border-bottom: 1px solid var(--soc-border);
+}
+
+.d2-tab {
+  padding: 10px 6px;
+  border: none;
+  border-right: 1px solid var(--soc-border);
+  background: transparent;
+  color: var(--soc-text-secondary);
+  font-family: var(--soc-font-ui);
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
-  white-space: nowrap;
+  letter-spacing: 0.04em;
+  cursor: pointer;
 }
-.risk-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
+.d2-tab:last-child {
+  border-right: none;
 }
-.risk-table tr { cursor: pointer; transition: background 0.15s; }
-.risk-table tr:hover td { background: var(--bg-card-hover); }
-.risk-table tr.selected td { background: rgba(99,102,241,0.08); }
+.d2-tab--active {
+  color: var(--soc-green);
+  background: var(--soc-surface);
+  box-shadow: inset 0 -2px 0 var(--soc-green);
+}
 
-/* Input */
-.filter-input {
-  background: var(--bg-card);
-  border: 1px solid var(--border-bright);
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 0.82rem;
-  padding: 8px 12px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-.filter-input:focus { border-color: var(--accent); }
-.filter-input::placeholder { color: var(--text-muted); }
-
-/* Slide-in drawer */
-.drawer {
-  position: fixed;
-  right: 0;
-  top: 0;
-  height: 100vh;
-  width: 480px;
-  background: var(--bg-card);
-  border-left: 1px solid var(--border-bright);
+.d2-right-body {
+  flex: 1;
   overflow-y: auto;
-  z-index: 200;
-  animation: slide-in 0.25s ease;
-}
-@keyframes slide-in {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.55);
-  z-index: 199;
+.d2-box {
+  padding: 10px 12px;
+  background: var(--soc-surface-alt);
+  border: 1px solid var(--soc-border);
+  border-radius: var(--soc-radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-/* Radar chart placeholder */
-.component-grid {
+.d2-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+/* Bottom Strip: Learning Progress Recharts */
+.d2-bottom-strip {
+  height: 205px;
+  flex-shrink: 0;
+  background: var(--soc-surface);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 16px;
-}
-.component-item {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-.component-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 6px;
-}
-.component-score {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--text-primary);
+  overflow: hidden;
 }
 
-/* Live dot */
-.live-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10B981;
-  animation: blink 1.4s infinite;
-  margin-right: 6px;
+.d2-chart-panel {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--soc-border);
+  min-width: 0;
 }
-@keyframes blink {
-  0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+.d2-chart-panel:last-child {
+  border-right: none;
 }
 
-/* Responsive */
-@media (max-width: 900px) {
-  .drawer { width: 100vw; }
-  .component-grid { grid-template-columns: 1fr; }
+@media (max-width: 1100px) {
+  .d2-root {
+    overflow: auto;
+  }
+  .d2-main-split {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .d2-graph-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--soc-border);
+    min-height: 360px;
+  }
+  .d2-bottom-strip {
+    height: auto;
+    grid-template-columns: 1fr;
+  }
 }

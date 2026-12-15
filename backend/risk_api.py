@@ -68,6 +68,42 @@ app.include_router(network_router)
 app.include_router(investigations_router)
 
 try:
+    from ml_banks.api_routes import bank_models_router
+    app.include_router(bank_models_router)
+except Exception as _ml_err:
+    _logger.warning("Could not register bank_models_router", extra={"extra_fields": {"error": str(_ml_err)}})
+
+try:
+    from safety_layer.api_routes import safety_router
+    app.include_router(safety_router)
+except Exception as _safety_err:
+    _logger.warning("Could not register safety_router", extra={"extra_fields": {"error": str(_safety_err)}})
+
+try:
+    from coordinator_v2.api_routes import coordinator_v2_router
+    app.include_router(coordinator_v2_router)
+except Exception as _coord_v2_err:
+    _logger.warning("Could not register coordinator_v2_router", extra={"extra_fields": {"error": str(_coord_v2_err)}})
+
+try:
+    from coordinator_v2.ops_routes import ops_router
+    app.include_router(ops_router)
+except Exception as _ops_err:
+    _logger.warning("Could not register ops_router", extra={"extra_fields": {"error": str(_ops_err)}})
+
+try:
+    from learning_review.api_routes import review_learning_router
+    app.include_router(review_learning_router)
+except Exception as _rev_err:
+    _logger.warning("Could not register review_learning_router", extra={"extra_fields": {"error": str(_rev_err)}})
+
+try:
+    from investigations_v2.api_routes import investigations_v2_router
+    app.include_router(investigations_v2_router)
+except Exception as _inv_v2_err:
+    _logger.warning("Could not register investigations_v2_router", extra={"extra_fields": {"error": str(_inv_v2_err)}})
+
+try:
     from security_v2.api_routes import security_router, report_verify_router
     app.include_router(security_router)
     app.include_router(report_verify_router)
