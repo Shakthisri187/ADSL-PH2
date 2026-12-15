@@ -471,13 +471,14 @@ class OnlineLearningPipeline:
                 cand_wrapper = CalibratedConformalWrapper(method="platt", alpha=0.10, seed=42)
                 cand_wrapper.fit_and_conformalize(np.zeros(len(y_all)), y_all[perm_c])
             else:
+                torch.manual_seed(42)
                 cand_bank_net.train()
-                opt = torch.optim.AdamW(cand_bank_net.parameters(), lr=5e-3, weight_decay=1e-4)
+                opt = torch.optim.AdamW(cand_bank_net.parameters(), lr=6e-3, weight_decay=1e-4)
                 t_seq = torch.from_numpy(X_seq)
                 t_sum = torch.from_numpy(X_sum)
                 t_y = torch.from_numpy(y_all.astype(np.float32))
                 t_w = torch.from_numpy(w_all.astype(np.float32))
-                for _ in range(fine_tune_steps):
+                for _ in range(max(fine_tune_steps, 16)):
                     opt.zero_grad()
                     logits = cand_bank_net.forward_logits(t_seq, t_sum)
                     loss_vec = F.binary_cross_entropy_with_logits(logits, t_y, reduction="none")
