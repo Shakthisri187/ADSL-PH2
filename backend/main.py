@@ -165,6 +165,13 @@ try:
 except Exception as _inv_v2_err:
     print(f"[main] Could not register investigations_v2_router: {_inv_v2_err}")
 
+try:
+    from security_v2.api_routes import security_router, report_verify_router
+    app.include_router(security_router)
+    app.include_router(report_verify_router)
+except Exception as _sec_v2_err:
+    print(f"[main] Could not register security_v2 routers: {_sec_v2_err}")
+
 
 # Core Simulator Control Endpoints
 

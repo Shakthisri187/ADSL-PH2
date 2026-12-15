@@ -288,7 +288,54 @@ class CoordinatorV2Orchestrator:
                             json.dumps({"chain_id": chain_id, "chain_hop_index": chain_hop_index, "subject_role": policy_out["subject_role"]}),
                         ),
                     )
+                    from adsl_core.audit import append_audit_log_with_conn
+                    from adsl_core.rbac import get_current_actor, get_current_role
+
+                    append_audit_log_with_conn(
+                        c_conn,
+                        actor=get_current_actor("COORDINATOR_V2"),
+                        actor_role=get_current_role("system"),
+                        action="COORDINATOR_DECISION",
+                        resource_type="TRANSACTION",
+                        resource_id=transaction_id,
+                        bank_scope=f"{s_bank}->{r_bank}",
+                        payload={
+                            "decision_id": decision_id,
+                            "policy_action": policy_out["action"],
+                            "derived_risk_level": policy_out["derived_risk_level"],
+                            "meta_prob": meta_prob,
+                            "hop_score": hop_score,
+                            "cumulative_chain_score": cumulative_chain_score,
+                        },
+                    )
                 c_conn.commit()
+
+            try:
+                from security_v2.ed25519_signer import sign_model_assessment
+
+                assess_sig = sign_model_assessment(
+                    decision_id=decision_id,
+                    assessment_payload={
+                        "decision_id": decision_id,
+                        "transaction_id": transaction_id,
+                        "source_bank": s_bank,
+                        "destination_bank": r_bank,
+                        "bank_prob": bank_prob,
+                        "graph_risk": graph_out.get("graph_risk"),
+                        "meta_prob": meta_prob,
+                        "policy_action": policy_out["action"],
+                    },
+                    signer_actor="COORDINATOR_V2",
+                )
+                result["model_version_hashes"] = assess_sig["model_version_hashes"]
+                result["assessment_signature"] = {
+                    "signature_id": assess_sig["signature_id"],
+                    "key_id": assess_sig["key_id"],
+                    "payload_sha256": assess_sig["payload_sha256"],
+                    "signature_b64": assess_sig["signature_b64"],
+                }
+            except Exception:
+                pass
 
         logger.info(
             "coordinator_v2_evaluated",

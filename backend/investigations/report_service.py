@@ -229,6 +229,18 @@ def generate_forensic_report(case_id: str) -> Dict[str, Any]:
     finally:
         conn.close()
 
+    try:
+        from security_v2.ed25519_signer import sign_report
+
+        sign_report(
+            report_id=report_id,
+            case_id=case_id,
+            report_payload=payload,
+            signer_actor="FORENSIC_REPORT_SERVICE",
+        )
+    except Exception:
+        pass
+
     return get_latest_forensic_report(case_id)
 
 
@@ -301,6 +313,18 @@ def approve_forensic_report(case_id: str, approved_by: str, notes: str = "") -> 
         raise
     finally:
         conn.close()
+
+    try:
+        from security_v2.ed25519_signer import sign_report
+
+        sign_report(
+            report_id=latest["report_id"],
+            case_id=case_id,
+            report_payload=payload,
+            signer_actor=approved_by,
+        )
+    except Exception:
+        pass
 
     return get_latest_forensic_report(case_id)
 

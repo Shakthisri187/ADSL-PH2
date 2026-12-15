@@ -470,10 +470,26 @@ def export_draft_dossier_pdf(
     except Exception:
         pass
 
+    sig_meta = None
+    try:
+        from security_v2.ed25519_signer import sign_report
+
+        sig_meta = sign_report(
+            report_id=report_id,
+            case_id=eff_case_id,
+            report_payload=report_struct["report_payload"],
+            pdf_bytes=pdf_bytes,
+            signer_actor="INVESTIGATOR_AGENT_V2",
+        )
+    except Exception:
+        sig_meta = None
+
     return {
         "report_id": report_id,
         "case_id": eff_case_id,
         "status": "DRAFT",
+        "report_payload": report_struct["report_payload"],
+        "signature": sig_meta,
         "analysis": ana,
         "rag_matches": rag,
         "topology_matches": topo,

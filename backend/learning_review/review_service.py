@@ -616,6 +616,7 @@ def generate_extended_case_report(case_id: str) -> Dict[str, Any]:
         "recent_shadow_evaluations": eval_rows,
     }
 
+    canonical_report_body = dict(payload)
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
@@ -623,7 +624,29 @@ def generate_extended_case_report(case_id: str) -> Dict[str, Any]:
                 INSERT INTO reports (report_id, case_id, bank_scope, version, status, payload)
                 VALUES (%s, %s, %s, 1, 'DRAFT', %s::jsonb)
                 """,
-                (report_id, case_id, p_bank, json.dumps(payload, default=str)),
+                (report_id, case_id, p_bank, json.dumps(canonical_report_body, default=str)),
+            )
+            append_audit_log_with_conn(
+                c_conn,
+                actor="REPORT_SERVICE",
+                action="REPORT_GENERATED",
+                resource_type="REPORT",
+                resource_id=report_id,
+                bank_scope=p_bank,
+                payload={"case_id": case_id},
             )
         c_conn.commit()
+
+    try:
+        from security_v2.ed25519_signer import sign_report
+
+        sig_meta = sign_report(
+            report_id=report_id,
+            case_id=case_id,
+            report_payload=canonical_report_body,
+            signer_actor="EXTENDED_REPORT_SERVICE",
+        )
+        payload["signature"] = sig_meta
+    except Exception:
+        pass
     return payload

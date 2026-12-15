@@ -52,7 +52,7 @@ def run_read_only_investigation(req: AgentInvestigateRequest):
 
 @investigations_v2_router.post("/dossier/pdf")
 def download_draft_dossier_pdf(req: AgentInvestigateRequest):
-    _meta, pdf_bytes = export_draft_dossier_pdf(
+    meta, pdf_bytes = export_draft_dossier_pdf(
         bank=req.bank,
         account_id=req.account_id,
         question=req.question,
@@ -62,10 +62,18 @@ def download_draft_dossier_pdf(req: AgentInvestigateRequest):
         destination_bank=req.destination_bank,
         amount=req.amount,
     )
+    sig = meta.get("signature") or {}
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="draft_dossier_{req.account_id}.pdf"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="draft_dossier_{req.account_id}.pdf"',
+            "X-Report-ID": str(meta.get("report_id") or ""),
+            "X-Case-ID": str(meta.get("case_id") or ""),
+            "X-Report-Signature-ID": str(sig.get("signature_id") or ""),
+            "X-Report-Signature-B64": str(sig.get("signature_b64") or ""),
+            "X-Report-Key-ID": str(sig.get("key_id") or ""),
+        },
     )
 
 

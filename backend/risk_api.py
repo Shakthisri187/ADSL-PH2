@@ -67,6 +67,13 @@ app.include_router(gnn_router)
 app.include_router(network_router)
 app.include_router(investigations_router)
 
+try:
+    from security_v2.api_routes import security_router, report_verify_router
+    app.include_router(security_router)
+    app.include_router(report_verify_router)
+except Exception as _sec_v2_err:
+    _logger.warning("Could not register security_v2 routers", extra={"extra_fields": {"error": str(_sec_v2_err)}})
+
 @app.get("/")
 def root():
     return {"status": "ok", "service": "Bank Risk API", "port": 8001}
