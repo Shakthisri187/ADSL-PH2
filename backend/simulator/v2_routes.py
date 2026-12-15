@@ -8,14 +8,22 @@ Typed FastAPI v2 Simulator Routes sharing the unified blinded submission pipelin
 
 from __future__ import annotations
 
+import asyncio
+import json
 from typing import Any, Dict, List, Literal, Optional
-from fastapi import APIRouter
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from adsl_core.db import get_conn
 from adsl_core.errors import NotFoundError
 from .scenario_loader import PolicyType, load_all_scenarios
 from .submission_pipeline import GLOBAL_SUBMISSION_PIPELINE, SubmitTransactionRequest
+from .telemetry import (
+    build_dashboard_snapshot,
+    get_transaction_drawer_detail,
+    sample_accounts_by_bank,
+)
 from .unified_orchestrator import AutomatedConfig, GLOBAL_ORCHESTRATOR, ManualHopSpec
 
 simulator_v2_router = APIRouter(prefix="/api/simulator/v2", tags=["Simulator v2 (Unified)"])
@@ -209,3 +217,48 @@ def release_hold(req: HoldActionRequest):
 @simulator_v2_router.post("/holds/refund")
 def refund_hold(req: HoldActionRequest):
     return GLOBAL_SUBMISSION_PIPELINE.refund_held_transaction(req.sender_bank, req.transaction_id, actor=req.actor)
+
+
+@simulator_v2_router.get("/dashboard")
+def get_live_dashboard_snapshot(limit: int = Query(40, ge=1, le=200)):
+    return build_dashboard_snapshot(limit=limit)
+
+
+@simulator_v2_router.get("/transactions/{transaction_id}/detail")
+def get_transaction_detail(transaction_id: str):
+    return get_transaction_drawer_detail(transaction_id)
+
+
+@simulator_v2_router.get("/accounts/sample")
+def get_sample_accounts(limit_per_bank: int = Query(8, ge=1, le=25)):
+    return sample_accounts_by_bank(limit_per_bank=limit_per_bank)
+
+
+@simulator_v2_router.get("/stream")
+async def sse_live_stream(limit: int = Query(40, ge=1, le=200), once: bool = Query(False)):
+    async def event_gen():
+        while True:
+            payload = build_dashboard_snapshot(limit=limit)
+            yield f"event: snapshot\ndata: {json.dumps(payload, default=str)}\n\n"
+            if once:
+                break
+            await asyncio.sleep(1.0)
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+@simulator_v2_router.websocket("/ws")
+async def websocket_live_feed(websocket: WebSocket):
+    await websocket.accept()
+    try:
+        while True:
+            payload = build_dashboard_snapshot(limit=40)
+            await websocket.send_json(payload)
+            try:
+                msg = await asyncio.wait_for(websocket.receive_text(), timeout=1.0)
+                if msg == "close":
+                    break
+            except asyncio.TimeoutError:
+                pass
+    except WebSocketDisconnect:
+        return
