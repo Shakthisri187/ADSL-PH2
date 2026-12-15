@@ -138,17 +138,61 @@ class OnlineLearningPipeline:
     ) -> Dict[str, Any]:
         """Captures bank sequence/summary + meta/graph features into CENTRAL.online_replay_buffer."""
         b = source_bank.strip().upper()
-        ref_ts = (tx_ts or datetime.now(timezone.utc).replace(tzinfo=None)).replace(microsecond=0)
+        resolved_ts = tx_ts
+        resolved_dev = device_ip
+        resolved_ch = channel
+        if resolved_ts is None or not resolved_dev:
+            with get_conn(b) as b_conn:
+                with b_conn.cursor() as bcur:
+                    bcur.execute(
+                        """
+                        SELECT COALESCE(ts, transaction_timestamp),
+                               COALESCE(channel, transaction_type),
+                               COALESCE(device_ip, '')
+                        FROM transactions
+                        WHERE transaction_id = %s
+                        LIMIT 1
+                        """,
+                        (transaction_id,),
+                    )
+                    trow = bcur.fetchone()
+                    if trow:
+                        if resolved_ts is None and trow[0] is not None:
+                            resolved_ts = trow[0]
+                        if trow[1]:
+                            resolved_ch = str(trow[1])
+                        if not resolved_dev and trow[2]:
+                            resolved_dev = str(trow[2])
+                    elif resolved_ts is None or not resolved_dev:
+                        bcur.execute(
+                            """
+                            SELECT COALESCE(ts, transaction_timestamp),
+                                   COALESCE(device_ip, '')
+                            FROM transactions
+                            WHERE sender_account_id = %s OR receiver_account_id = %s
+                            ORDER BY COALESCE(ts, transaction_timestamp) DESC
+                            LIMIT 1
+                            """,
+                            (account_id, account_id),
+                        )
+                        arow = bcur.fetchone()
+                        if arow:
+                            if resolved_ts is None and arow[0] is not None:
+                                resolved_ts = arow[0]
+                            if not resolved_dev and arow[1]:
+                                resolved_dev = str(arow[1])
+
+        ref_ts = (resolved_ts or datetime.now(timezone.utc).replace(tzinfo=None)).replace(microsecond=0)
         seq, summary = extract_features_at_timestamp(
             b,
             account_id,
             amount=int(amount),
-            channel=channel,
+            channel=resolved_ch,
             tx_ts=ref_ts,
             counterpart_id=counterpart_id,
             is_outgoing=True,
             is_cross_bank=(b != destination_bank.strip().upper()),
-            device_ip=device_ip,
+            device_ip=resolved_dev,
             exclude_transaction_id=transaction_id,
         )
 
@@ -441,11 +485,16 @@ class OnlineLearningPipeline:
                     loss.backward()
                     opt.step()
                 cand_bank_net.eval()
-                with torch.no_grad():
-                    cal_logits = cand_bank_net.forward_logits(t_seq, t_sum).numpy()
-                perm = np.random.default_rng(42).permutation(len(y_all))
-                cand_wrapper = CalibratedConformalWrapper(method="platt", alpha=0.10, seed=42)
-                cand_wrapper.fit_and_conformalize(cal_logits[perm], y_all[perm])
+                if live_loaded and pred._wrapper is not None:
+                    # Preserve the live Platt/MAPIE calibrator during small-batch online updates
+                    # so anchor-logit scale shifts do not invert or wipe out learned calibration boundaries.
+                    cand_wrapper = copy.deepcopy(pred._wrapper)
+                else:
+                    with torch.no_grad():
+                        cal_logits = cand_bank_net.forward_logits(t_seq, t_sum).numpy()
+                    perm = np.random.default_rng(42).permutation(len(y_all))
+                    cand_wrapper = CalibratedConformalWrapper(method="platt", alpha=0.10, seed=42)
+                    cand_wrapper.fit_and_conformalize(cal_logits[perm], y_all[perm])
 
             # Evaluate live vs candidate on held-out shadow benchmark
             with torch.no_grad():

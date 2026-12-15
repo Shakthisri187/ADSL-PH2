@@ -238,6 +238,7 @@ def test_labeled_mistake_changes_next_prediction_controlled():
             source_bank="SBI", destination_bank="AXIS",
             amount=48000, meta_prob=p_bank_before, conformal_label=pred_before["conformal_label"],
             policy_action="ALLOW" if target_label == "FRAUD" else "LIEN", predicted_role="normal",
+            channel="IMPS",
         )
 
         # 2. Reviewer labels mistake -> weighted replay oversampling + shadow-gated promotion
