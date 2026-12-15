@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Ablation Study vs. Pre-Refactor Baseline Rules}
+\begin{tabular}{lrrrrrrrr}
+\hline
+variant & pr\_auc & roc\_auc & recall\_at\_1pct\_fpr & recall\_at\_5pct\_fpr & mule\_ring\_recall & p50\_latency\_ms & mean\_latency\_ms & p95\_latency\_ms \\
+\hline
+Full\_ADSL & 0.9898 & 0.9921 & 0.8933 & 0.9413 & 1.0 & 2.414 & 2.338 & 3.688 \\
+No\_Graph\_Model & 0.9212 & 0.9175 & 0.7147 & 0.816 & 0.3056 & 2.457 & 2.253 & 3.408 \\
+No\_Per\_Bank\_Models & 0.9872 & 0.9894 & 0.8853 & 0.9387 & 1.0 & 0.388 & 0.41 & 0.569 \\
+No\_Feedback & 0.9822 & 0.9844 & 0.8747 & 0.9307 & 1.0 & 2.578 & 2.363 & 3.737 \\
+No\_RL\_Policy & 0.9898 & 0.9921 & 0.8933 & 0.9413 & 0.6011 & 1.739 & 1.916 & 3.229 \\
+baseline-rules & 0.8367 & 0.7784 & 0.696 & 0.7067 & 0.8796 & 0.011 & 0.014 & 0.026 \\
+\hline
+\end{tabular}
+\end{table}

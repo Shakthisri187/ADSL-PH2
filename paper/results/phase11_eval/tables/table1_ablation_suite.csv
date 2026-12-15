@@ -1,0 +1,7 @@
+variant,pr_auc,roc_auc,recall_at_1pct_fpr,recall_at_5pct_fpr,mule_ring_recall,p50_latency_ms,mean_latency_ms,p95_latency_ms
+Full_ADSL,0.9898,0.9921,0.8933,0.9413,1.0,2.414,2.338,3.688
+No_Graph_Model,0.9212,0.9175,0.7147,0.816,0.3056,2.457,2.253,3.408
+No_Per_Bank_Models,0.9872,0.9894,0.8853,0.9387,1.0,0.388,0.41,0.569
+No_Feedback,0.9822,0.9844,0.8747,0.9307,1.0,2.578,2.363,3.737
+No_RL_Policy,0.9898,0.9921,0.8933,0.9413,0.6011,1.739,1.916,3.229
+baseline-rules,0.8367,0.7784,0.696,0.7067,0.8796,0.011,0.014,0.026

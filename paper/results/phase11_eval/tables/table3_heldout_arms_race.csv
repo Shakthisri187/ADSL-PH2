@@ -1,0 +1,5 @@
+model,split,pr_auc,roc_auc,recall_at_5pct_fpr
+Full_ADSL,in_dist,0.989,0.9933,0.9588
+Full_ADSL,heldout_attacker,0.9597,0.989,0.8981
+baseline-rules,in_dist,0.9984,0.9991,0.9925
+baseline-rules,heldout_attacker,0.1122,0.2327,0.0

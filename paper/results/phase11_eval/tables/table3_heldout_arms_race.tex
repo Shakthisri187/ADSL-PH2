@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\caption{Arms-Race Generalization on Held-Out Attacker Strategies}
+\begin{tabular}{lrrrr}
+\hline
+model & split & pr\_auc & roc\_auc & recall\_at\_5pct\_fpr \\
+\hline
+Full\_ADSL & in\_dist & 0.989 & 0.9933 & 0.9588 \\
+Full\_ADSL & heldout\_attacker & 0.9597 & 0.989 & 0.8981 \\
+baseline-rules & in\_dist & 0.9984 & 0.9991 & 0.9925 \\
+baseline-rules & heldout\_attacker & 0.1122 & 0.2327 & 0.0 \\
+\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,503 @@
+"""
+Phase 11 Evidence Portal API (/api/portal/...):
+Read-only role-based portal for investigators, bank-admins, and top-authority oversight:
+- Lists shared forensic dossiers & investigation cases
+- Aggregates full tokenized dossier (summary, fund-movement timeline, account histories, live Ed25519 signature verification)
+- Streams portal & evidence-request workflow notifications
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Header, Query
+
+from adsl_core.audit import append_audit_log
+from adsl_core.db import get_conn
+from adsl_core.errors import NotFoundError
+from adsl_core.rbac import assert_role_allowed
+from adsl_core.signing import tokenize_account
+
+from .ed25519_signer import verify_artifact_signature, verify_report
+from .evidence_workflow import list_evidence_requests
+
+portal_router = APIRouter(prefix="/api/portal", tags=["Evidence Portal (Phase 11)"])
+
+
+def _safe_reverse_account_lookup(bank: str, target_token: str) -> Optional[str]:
+    if bank not in ("SBI", "AXIS", "IOB"):
+        return None
+    try:
+        with get_conn(bank) as b_conn:
+            with b_conn.cursor() as cur:
+                cur.execute("SELECT account_id FROM accounts ORDER BY updated_at DESC LIMIT 600")
+                for (aid,) in cur.fetchall():
+                    if tokenize_account(bank, str(aid)) == target_token:
+                        return str(aid)
+    except Exception:
+        pass
+    return None
+
+
+@portal_router.get("/notifications")
+def get_portal_notifications(
+    limit: int = Query(25, ge=1, le=100),
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    if x_adsl_role is not None:
+        assert_role_allowed(
+            ("operator", "bank-admin", "investigator", "top-authority"),
+            role=x_adsl_role,
+            actor=x_adsl_actor,
+            action="VIEW_PORTAL_NOTIFICATIONS",
+            resource_type="PORTAL",
+            resource_id="notifications",
+        )
+    portal_actions = (
+        "REPORT_SHARED_TO_PORTAL",
+        "EVIDENCE_REQUEST_CREATED",
+        "EVIDENCE_REQUEST_ANSWERED",
+        "EVIDENCE_BUNDLE_SIGNED",
+        "REPORT_VERIFIED",
+        "REPORT_VERIFICATION_FAILED",
+    )
+    items: List[Dict[str, Any]] = []
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT event_id, actor, actor_role, action, resource_type, resource_id, bank_scope, payload, created_at
+                FROM audit_log
+                WHERE action = ANY(%s)
+                ORDER BY audit_id DESC
+                LIMIT %s
+                """,
+                (list(portal_actions), limit),
+            )
+            for eid, actor, arole, act, rtype, rid, bscope, payload, cat in cur.fetchall():
+                items.append(
+                    {
+                        "event_id": eid,
+                        "actor": actor,
+                        "actor_role": arole,
+                        "action": act,
+                        "resource_type": rtype,
+                        "resource_id": rid,
+                        "bank_scope": bscope,
+                        "payload": dict(payload or {}),
+                        "created_at": cat.isoformat() if hasattr(cat, "isoformat") else str(cat),
+                    }
+                )
+    return {"count": len(items), "notifications": items}
+
+
+@portal_router.get("/cases")
+def list_portal_cases(
+    shared_only: bool = Query(False),
+    bank: Optional[str] = Query(None),
+    limit: int = Query(60, ge=1, le=200),
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    role = "system"
+    if x_adsl_role is not None:
+        role = assert_role_allowed(
+            ("operator", "bank-admin", "investigator", "top-authority"),
+            role=x_adsl_role,
+            actor=x_adsl_actor,
+            action="LIST_PORTAL_CASES",
+            resource_type="PORTAL",
+            resource_id="cases",
+        )
+
+    where = ["1=1"]
+    params: list[Any] = []
+    if bank and bank.upper() in ("SBI", "AXIS", "IOB"):
+        where.append("c.primary_bank = %s")
+        params.append(bank.upper())
+    if shared_only:
+        where.append("EXISTS (SELECT 1 FROM reports r WHERE r.case_id = c.case_id AND r.shared_to_portal = TRUE)")
+    params.append(limit)
+
+    cases: List[Dict[str, Any]] = []
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT c.case_id, c.subject_token, c.primary_bank, c.trigger_transaction_id,
+                       c.status, c.disposition, c.conformal_label, c.policy_action,
+                       c.predicted_role, c.impact_amount, c.updated_at,
+                       COALESCE(b.belief_mean, 0.05), COALESCE(b.belief_confidence, 0.0),
+                       r.report_id, r.status, r.signature_id, COALESCE(r.shared_to_portal, FALSE), r.shared_at
+                FROM cases c
+                LEFT JOIN account_bayesian_beliefs b ON b.account_token = c.subject_token
+                LEFT JOIN LATERAL (
+                    SELECT report_id, status, signature_id, shared_to_portal, shared_at
+                    FROM reports
+                    WHERE case_id = c.case_id
+                    ORDER BY shared_to_portal DESC, created_at DESC
+                    LIMIT 1
+                ) r ON TRUE
+                WHERE {' AND '.join(where)}
+                ORDER BY COALESCE(r.shared_to_portal, FALSE) DESC, c.updated_at DESC
+                LIMIT %s
+                """,
+                tuple(params),
+            )
+            for row in cur.fetchall():
+                cases.append(
+                    {
+                        "case_id": row[0],
+                        "subject_token": row[1],
+                        "primary_bank": row[2],
+                        "trigger_transaction_id": row[3],
+                        "status": row[4],
+                        "disposition": row[5],
+                        "conformal_label": row[6],
+                        "policy_action": row[7],
+                        "predicted_role": row[8],
+                        "impact_amount": int(row[9] or 0),
+                        "updated_at": row[10].isoformat() if hasattr(row[10], "isoformat") else str(row[10]),
+                        "belief": round(float(row[11] or 0.05), 4),
+                        "confidence": round(float(row[12] or 0.0), 4),
+                        "latest_report_id": row[13],
+                        "latest_report_status": row[14],
+                        "signature_id": row[15],
+                        "shared_to_portal": bool(row[16]),
+                        "shared_at": row[17].isoformat() if row[17] and hasattr(row[17], "isoformat") else row[17],
+                    }
+                )
+
+            cur.execute("SELECT COUNT(*) FROM reports WHERE shared_to_portal = TRUE")
+            shared_count = int(cur.fetchone()[0] or 0)
+            cur.execute("SELECT COUNT(*) FROM reports WHERE signature_id IS NOT NULL")
+            signed_count = int(cur.fetchone()[0] or 0)
+            cur.execute("SELECT COUNT(*) FROM evidence_requests WHERE status = 'PENDING'")
+            open_req_count = int(cur.fetchone()[0] or 0)
+            cur.execute("SELECT COUNT(*) FROM cases WHERE status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')")
+            pending_reviews = int(cur.fetchone()[0] or 0)
+            cur.execute(
+                """
+                SELECT COUNT(*) FROM audit_log
+                WHERE action IN ('REPORT_SHARED_TO_PORTAL', 'EVIDENCE_REQUEST_ANSWERED')
+                """
+            )
+            notif_count = int(cur.fetchone()[0] or 0)
+
+    if x_adsl_role is not None:
+        try:
+            append_audit_log(
+                actor=x_adsl_actor or f"ROLE_{role.upper()}",
+                actor_role=role,
+                action="PORTAL_CASES_VIEWED",
+                resource_type="PORTAL",
+                resource_id="cases",
+                bank_scope=(bank.upper() if bank else "CONSORTIUM"),
+                payload={"count": len(cases), "shared_only": shared_only},
+            )
+        except Exception:
+            pass
+
+    return {
+        "kpis": {
+            "shared_dossiers": shared_count,
+            "verified_signatures": signed_count,
+            "open_evidence_requests": open_req_count,
+            "pending_reviews": pending_reviews,
+            "notifications_count": notif_count,
+        },
+        "cases": cases,
+    }
+
+
+@portal_router.get("/cases/{case_id}/dossier")
+def get_portal_dossier(
+    case_id: str,
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    role = "system"
+    if x_adsl_role is not None:
+        role = assert_role_allowed(
+            ("operator", "bank-admin", "investigator", "top-authority"),
+            role=x_adsl_role,
+            actor=x_adsl_actor,
+            action="VIEW_PORTAL_DOSSIER",
+            resource_type="PORTAL_DOSSIER",
+            resource_id=case_id,
+        )
+
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT case_id, subject_token, primary_bank, trigger_transaction_id,
+                       status, disposition, model_confidence, uncertainty_score,
+                       impact_amount, priority_score, conformal_label, policy_action,
+                       predicted_role, evidence_summary, created_at
+                FROM cases WHERE case_id = %s
+                """,
+                (case_id,),
+            )
+            crow = cur.fetchone()
+            if not crow:
+                raise NotFoundError(f"Case {case_id} not found")
+
+            subj_tok, p_bank, trig_tx = str(crow[1]), str(crow[2]), crow[3]
+            ev_sum = dict(crow[13] or {})
+
+            cur.execute(
+                """
+                SELECT belief_mean, belief_confidence, predicted_role, evidence_count
+                FROM account_bayesian_beliefs WHERE account_token = %s
+                """,
+                (subj_tok,),
+            )
+            brow = cur.fetchone()
+
+            cur.execute(
+                """
+                SELECT report_id, status, payload, signature_id, signing_key_id,
+                       payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at
+                FROM reports
+                WHERE case_id = %s
+                ORDER BY shared_to_portal DESC, created_at DESC
+                LIMIT 10
+                """,
+                (case_id,),
+            )
+            rep_rows = cur.fetchall()
+
+            # Chronological fund-movement timeline for subject_token & trigger_tx (tokenized)
+            cur.execute(
+                """
+                SELECT transaction_id, sender_token, receiver_token, source_bank, destination_bank,
+                       amount, channel, lifecycle_state, tx_timestamp, FALSE AS is_shadow
+                FROM cross_bank_edges
+                WHERE sender_token = %s OR receiver_token = %s OR transaction_id = %s
+                UNION ALL
+                SELECT transaction_id, sender_token, receiver_token, source_bank, destination_bank,
+                       amount, channel, 'HELD_SHADOW' AS lifecycle_state, tx_timestamp, TRUE AS is_shadow
+                FROM shadow_edges
+                WHERE sender_token = %s OR receiver_token = %s OR transaction_id = %s
+                ORDER BY tx_timestamp DESC
+                LIMIT 30
+                """,
+                (subj_tok, subj_tok, trig_tx or "", subj_tok, subj_tok, trig_tx or ""),
+            )
+            timeline = [
+                {
+                    "transaction_id": t[0],
+                    "sender_token": t[1],
+                    "receiver_token": t[2],
+                    "source_bank": t[3],
+                    "destination_bank": t[4],
+                    "amount": int(t[5] or 0),
+                    "channel": t[6],
+                    "lifecycle_state": t[7],
+                    "timestamp": t[8].isoformat() if hasattr(t[8], "isoformat") else str(t[8]),
+                    "is_shadow": bool(t[9]),
+                }
+                for t in cur.fetchall()
+            ]
+
+            cur.execute(
+                """
+                SELECT review_id, analyst_id, decision, notes, is_mistake, policy_reward, reviewed_at
+                FROM reviews
+                WHERE case_id = %s
+                ORDER BY reviewed_at DESC
+                """,
+                (case_id,),
+            )
+            reviews = [
+                {
+                    "review_id": r[0],
+                    "analyst_id": r[1],
+                    "decision": r[2],
+                    "notes": r[3],
+                    "is_mistake": bool(r[4]),
+                    "policy_reward": float(r[5] or 0.0),
+                    "reviewed_at": r[6].isoformat() if r[6] else None,
+                }
+                for r in cur.fetchall()
+            ]
+
+    # Anonymized bank account history & safety holds (no raw PII)
+    acc_id = ev_sum.get("sender_account_id") or _safe_reverse_account_lookup(p_bank, subj_tok)
+    account_history: Dict[str, Any] = {"account_token": subj_tok, "bank": p_bank, "profile": {}, "holds": [], "recent_txns": []}
+    if acc_id and p_bank in ("SBI", "AXIS", "IOB"):
+        try:
+            with get_conn(p_bank) as b_conn:
+                with b_conn.cursor() as bcur:
+                    bcur.execute(
+                        """
+                        SELECT a.account_type, a.account_status, a.persona, a.kyc_tier,
+                               a.current_balance, a.held_balance, COALESCE(p.tx_count_total, 0),
+                               COALESCE(p.tx_count_24h, 0), COALESCE(p.rolling_avg_amount, 0.0),
+                               COALESCE(p.fan_in_unique, 0), COALESCE(p.fan_out_unique, 0), COALESCE(p.cross_bank_ratio, 0.0)
+                        FROM accounts a
+                        LEFT JOIN account_behavior_profile p ON p.account_id = a.account_id
+                        WHERE a.account_id = %s
+                        """,
+                        (acc_id,),
+                    )
+                    ar = bcur.fetchone()
+                    if ar:
+                        account_history["profile"] = {
+                            "account_type": ar[0],
+                            "account_status": ar[1],
+                            "persona": ar[2],
+                            "kyc_tier": ar[3],
+                            "current_balance": int(ar[4] or 0),
+                            "held_balance": int(ar[5] or 0),
+                            "tx_count_total": int(ar[6] or 0),
+                            "tx_count_24h": int(ar[7] or 0),
+                            "rolling_avg_amount": round(float(ar[8] or 0.0), 2),
+                            "fan_in_unique": int(ar[9] or 0),
+                            "fan_out_unique": int(ar[10] or 0),
+                            "cross_bank_ratio": round(float(ar[11] or 0.0), 3),
+                        }
+                    bcur.execute(
+                        """
+                        SELECT hold_id, transaction_id, hold_type, amount, status, expires_at, created_at
+                        FROM lien_holds
+                        WHERE account_id = %s OR transaction_id = %s
+                        ORDER BY created_at DESC
+                        LIMIT 10
+                        """,
+                        (acc_id, trig_tx or ""),
+                    )
+                    account_history["holds"] = [
+                        {
+                            "hold_id": h[0],
+                            "transaction_id": h[1],
+                            "hold_type": h[2],
+                            "amount": int(h[3] or 0),
+                            "status": h[4],
+                            "expires_at": h[5].isoformat() if h[5] else None,
+                            "created_at": h[6].isoformat() if h[6] else None,
+                        }
+                        for h in bcur.fetchall()
+                    ]
+                    bcur.execute(
+                        """
+                        SELECT transaction_id, sender_bank, receiver_bank, amount,
+                               COALESCE(channel, transaction_type), COALESCE(ts, transaction_timestamp), lifecycle_state
+                        FROM transactions
+                        WHERE sender_account_id = %s OR receiver_account_id = %s
+                        ORDER BY COALESCE(ts, transaction_timestamp) DESC
+                        LIMIT 15
+                        """,
+                        (acc_id, acc_id),
+                    )
+                    account_history["recent_txns"] = [
+                        {
+                            "transaction_id": t[0],
+                            "route": f"{t[1]}->{t[2]}",
+                            "amount": int(t[3] or 0),
+                            "channel": t[4],
+                            "timestamp": t[5].isoformat() if hasattr(t[5], "isoformat") else str(t[5]),
+                            "lifecycle_state": t[6],
+                        }
+                        for t in bcur.fetchall()
+                    ]
+        except Exception:
+            pass
+
+    if not timeline and account_history["recent_txns"]:
+        for rt in account_history["recent_txns"]:
+            parts = str(rt.get("route") or "->").split("->")
+            timeline.append(
+                {
+                    "transaction_id": rt["transaction_id"],
+                    "sender_token": subj_tok,
+                    "receiver_token": subj_tok,
+                    "source_bank": parts[0] if len(parts) > 0 else p_bank,
+                    "destination_bank": parts[1] if len(parts) > 1 else p_bank,
+                    "amount": int(rt.get("amount") or 0),
+                    "channel": rt.get("channel") or "UPI",
+                    "lifecycle_state": rt.get("lifecycle_state") or "HELD",
+                    "timestamp": rt.get("timestamp") or "",
+                    "is_shadow": False,
+                }
+            )
+
+    reports_out: List[Dict[str, Any]] = []
+    for rr in rep_rows:
+        rid, rst, rpayload, sid, skid, psha, mvh, shared, sh_at, sh_by, cat = rr
+        sig_ver = None
+        if sid:
+            try:
+                sig_ver = verify_report(report_id=rid, case_id=case_id)
+            except Exception as exc:
+                sig_ver = {"valid": False, "error": str(exc)}
+        reports_out.append(
+            {
+                "report_id": rid,
+                "status": rst,
+                "report_payload": dict(rpayload or {}),
+                "signature_id": sid,
+                "signing_key_id": skid,
+                "payload_sha256": psha,
+                "model_version_hashes": dict(mvh or {}),
+                "shared_to_portal": bool(shared),
+                "shared_at": sh_at.isoformat() if sh_at else None,
+                "shared_by": sh_by,
+                "created_at": cat.isoformat() if cat else None,
+                "signature_verification": sig_ver,
+            }
+        )
+
+    ev_requests = list_evidence_requests(case_id=case_id, limit=30)
+    for req_item in ev_requests:
+        if req_item.get("bundle_signature_id"):
+            try:
+                req_item["bundle_verification"] = verify_artifact_signature(
+                    artifact_type="EVIDENCE_BUNDLE",
+                    artifact_id=f"BND_{req_item['request_id']}",
+                    payload=req_item.get("response_payload"),
+                )
+            except Exception:
+                req_item["bundle_verification"] = {"valid": False}
+
+    if x_adsl_role is not None:
+        try:
+            append_audit_log(
+                actor=x_adsl_actor or f"ROLE_{role.upper()}",
+                actor_role=role,
+                action="REPORT_VIEWED",
+                resource_type="PORTAL_DOSSIER",
+                resource_id=case_id,
+                bank_scope=p_bank,
+                payload={"report_count": len(reports_out), "evidence_requests": len(ev_requests)},
+            )
+        except Exception:
+            pass
+
+    return {
+        "case": {
+            "case_id": crow[0],
+            "subject_token": subj_tok,
+            "primary_bank": p_bank,
+            "trigger_transaction_id": trig_tx,
+            "status": crow[4],
+            "disposition": crow[5],
+            "model_confidence": float(crow[6] or 0.0),
+            "uncertainty_score": float(crow[7] or 0.0),
+            "impact_amount": int(crow[8] or 0),
+            "priority_score": float(crow[9] or 0.0),
+            "conformal_label": crow[10],
+            "policy_action": crow[11],
+            "predicted_role": crow[12],
+            "belief": round(float(brow[0] or 0.05), 4) if brow else 0.05,
+            "belief_confidence": round(float(brow[1] or 0.0), 4) if brow else 0.0,
+            "evidence_count": int(brow[3] or 0) if brow else 0,
+            "created_at": crow[14].isoformat() if crow[14] else None,
+        },
+        "reports": reports_out,
+        "timeline": timeline,
+        "account_history": account_history,
+        "reviews": reviews,
+        "evidence_requests": ev_requests,
+    }

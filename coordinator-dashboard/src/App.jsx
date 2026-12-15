@@ -1,424 +1,195 @@
-import React, { useState, useEffect } from 'react';
-import { AdslUnifiedDashboard } from './components/AdslUnifiedDashboard';
-import { MuleNetworksView } from './components/MuleNetworksView';
-import { LienLayerTab } from './components/LienLayerTab';
-import { ForensicsTab } from './components/ForensicsTab';
-import { SimulationLabView } from './components/SimulationLabView';
-import { BlueTeamCenterView } from './components/BlueTeamCenterView';
-import { HumanReviewCenterView } from './components/HumanReviewCenterView';
-import { LearningMonitorView } from './components/LearningMonitorView';
-import { ForensicReportsView } from './components/ForensicReportsView';
-import {
-  Cpu,
-  Wifi,
-  WifiOff,
-  LayoutDashboard,
-  GitFork,
-  RefreshCw,
-  ShieldAlert,
-  AlertTriangle,
-  Network,
-  Lock,
-  Search,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SocShell } from '@adsl/ui';
+import { extractPortalError, portalApi } from './api/portalApi.js';
+import { DossierViewer } from './components/DossierViewer.jsx';
+import { EvidenceRequestPanel } from './components/EvidenceRequestPanel.jsx';
+import { NotificationsDrawer } from './components/NotificationsDrawer.jsx';
+import { PortalCaseList } from './components/PortalCaseList.jsx';
+
+const PORTAL_ROLES = ['investigator', 'bank-admin', 'top-authority', 'operator'];
+const BANKS = ['SBI', 'AXIS', 'IOB'];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('mule-networks'); // 'overview' | 'mule-networks' | 'lien-layer' | 'forensics'
-  const [muleSubTab, setMuleSubTab] = useState('medium'); // 'medium' | 'high' | 'all'
-  const [apiOnline, setApiOnline] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [role, setRole] = useState('investigator');
+  const [adminBank, setAdminBank] = useState('SBI');
+  const [sharedOnly, setSharedOnly] = useState(false);
 
-  useEffect(() => {
-    document.title = 'ADSL DASHBOARD';
-  }, []);
+  const [portalData, setPortalData] = useState({ kpis: {}, cases: [] });
+  const [casesLoading, setCasesLoading] = useState(true);
+  const [casesErr, setCasesErr] = useState(null);
 
-  const checkHealth = async () => {
+  const [selectedCaseId, setSelectedCaseId] = useState(null);
+  const [dossier, setDossier] = useState(null);
+  const [dossierLoading, setDossierLoading] = useState(false);
+  const [dossierErr, setDossierErr] = useState(null);
+
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const loadListAndNotifs = useCallback(async () => {
     try {
-      const res = await fetch('/api/coordinator/health');
-      setApiOnline(res.ok);
-      setLastUpdated(new Date());
-    } catch {
-      setApiOnline(false);
+      const [listRes, notifRes] = await Promise.all([
+        portalApi.listCases(role, adminBank, sharedOnly),
+        portalApi.getNotifications(role, adminBank),
+      ]);
+      setPortalData(listRes);
+      setNotifications(notifRes.notifications || []);
+      setCasesErr(null);
+
+      // Auto-select first case cleanly if nothing selected yet
+      if (!selectedCaseId && listRes.cases?.[0]?.case_id) {
+        setSelectedCaseId(listRes.cases[0].case_id);
+      }
+    } catch (err) {
+      setCasesErr(extractPortalError(err));
+    } finally {
+      setCasesLoading(false);
     }
-  };
+  }, [role, adminBank, sharedOnly, selectedCaseId]);
+
+  const loadDossier = useCallback(
+    async (cid) => {
+      if (!cid) return;
+      setDossierLoading(true);
+      setDossierErr(null);
+      try {
+        const res = await portalApi.getDossier(role, adminBank, cid);
+        setDossier(res);
+      } catch (err) {
+        setDossierErr(extractPortalError(err));
+      } finally {
+        setDossierLoading(false);
+      }
+    },
+    [role, adminBank]
+  );
 
   useEffect(() => {
-    checkHealth();
-    const timer = setInterval(checkHealth, 5000);
-    return () => clearInterval(timer);
-  }, []);
+    loadListAndNotifs();
+    const t = setInterval(loadListAndNotifs, 7000);
+    return () => clearInterval(t);
+  }, [loadListAndNotifs]);
+
+  useEffect(() => {
+    if (selectedCaseId) {
+      loadDossier(selectedCaseId);
+    }
+  }, [selectedCaseId, loadDossier]);
+
+  const refreshAll = useCallback(() => {
+    loadListAndNotifs();
+    if (selectedCaseId) loadDossier(selectedCaseId);
+  }, [loadListAndNotifs, loadDossier, selectedCaseId]);
+
+  const kpis = useMemo(() => {
+    const k = portalData?.kpis || {};
+    return [
+      {
+        label: 'Shared Dossiers',
+        value: Number(k.shared_dossiers || 0),
+        sub: 'Published from ADSL Ops Console',
+        tone: 'green',
+      },
+      {
+        label: 'Verified Signatures',
+        value: Number(k.verified_signatures || 0),
+        sub: 'Ed25519 cryptographic reports',
+        tone: 'green',
+      },
+      {
+        label: 'Open Evidence Requests',
+        value: Number(k.open_evidence_requests || 0),
+        sub: 'Awaiting bank-admin reply',
+        tone: Number(k.open_evidence_requests || 0) > 0 ? 'amber' : 'green',
+      },
+      {
+        label: 'Pending Reviews',
+        value: Number(k.pending_reviews || 0),
+        sub: 'Open consortium cases',
+        tone: Number(k.pending_reviews || 0) > 0 ? 'amber' : 'green',
+      },
+    ];
+  }, [portalData]);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg, #04060A)' }}>
-      {/* Top Header - Well-proportioned & Elegant */}
-      <header style={{
-        background: 'rgba(4,6,10,0.98)',
-        borderBottom: '1px solid var(--border, rgba(255,255,255,0.08))',
-        padding: '11px 24px',
-        minHeight: '56px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 18,
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-      }}>
-        {/* Brand Block */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 11, flexShrink: 0 }}>
-          <div style={{
-            background: 'rgba(139, 92, 246, 0.18)',
-            border: '1px solid rgba(139, 92, 246, 0.4)',
-            borderRadius: 7,
-            padding: '6px 8px',
-            display: 'flex',
-            alignItems: 'center',
-          }}>
-            <Cpu size={19} color="#A78BFA" />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <span style={{ fontWeight: 800, fontSize: '0.98rem', letterSpacing: '0.02em', color: '#F8FAFC', whiteSpace: 'nowrap' }}>
-              ADSL CONSORTIUM
-            </span>
-            <span style={{
-              fontSize: '0.68rem',
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: 5,
-              background: 'rgba(59, 130, 246, 0.12)',
-              color: '#60A5FA',
-              border: '1px solid rgba(59, 130, 246, 0.25)',
-              whiteSpace: 'nowrap',
-            }}>
-              SBI • AXIS • IOB
-            </span>
-          </div>
-        </div>
-
-        {/* Tab View & Sub-Navigation Switcher */}
-        <div style={{
-          display: 'flex',
-          background: 'rgba(255, 255, 255, 0.04)',
-          padding: '3px 5px',
-          borderRadius: 8,
-          border: '1px solid rgba(255,255,255,0.08)',
-          gap: 5,
-          alignItems: 'center',
-          flexShrink: 0,
-        }}>
-          {/* Central Overview Button */}
-          <button
-            onClick={() => setActiveTab('overview')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              background: activeTab === 'overview' ? 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)' : 'transparent',
-              color: activeTab === 'overview' ? '#fff' : '#94A3B8',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
+    <SocShell
+      title="ADSL Evidence Portal"
+      question="What do we know and what else is needed?"
+      streamStatus={casesErr ? 'error' : 'connected'}
+      streamLabel={casesErr ? 'API ERROR' : 'READ-ONLY PORTAL'}
+      kpis={kpis}
+      rightSlot={
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <select
+            className="soc-select soc-mono"
+            style={{ width: 155 }}
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            aria-label="Portal RBAC role"
           >
-            <LayoutDashboard size={14} />
-            <span>Central Overview</span>
-          </button>
+            {PORTAL_ROLES.map((r) => (
+              <option key={r} value={r}>
+                Role: {r}
+              </option>
+            ))}
+          </select>
 
-          <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.1)' }} />
-
-          {/* Mule Networks Navigation Group */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 5,
-            background: activeTab === 'mule-networks' ? 'rgba(239, 68, 68, 0.08)' : 'transparent',
-            padding: '3px 4px',
-            borderRadius: 6,
-            border: activeTab === 'mule-networks' ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid transparent',
-            flexShrink: 0,
-          }}>
-            <button
-              onClick={() => {
-                setActiveTab('mule-networks');
-              }}
-              style={{
-                padding: '5px 8px',
-                borderRadius: 5,
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 800,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                background: 'transparent',
-                color: activeTab === 'mule-networks' ? '#FDA4AF' : '#94A3B8',
-                whiteSpace: 'nowrap',
-              }}
+          {role === 'bank-admin' && (
+            <select
+              className="soc-select soc-mono"
+              style={{ width: 90 }}
+              value={adminBank}
+              onChange={(e) => setAdminBank(e.target.value)}
+              aria-label="Bank admin scope"
             >
-              <GitFork size={13} color={activeTab === 'mule-networks' ? '#F43F5E' : '#94A3B8'} />
-              <span>Mule Forensics:</span>
-            </button>
-
-            {/* Navigation 1: Medium Transactions */}
-            <button
-              onClick={() => {
-                setActiveTab('mule-networks');
-                setMuleSubTab('medium');
-              }}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 5,
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                background: (activeTab === 'mule-networks' && muleSubTab === 'medium')
-                  ? 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)'
-                  : 'rgba(245, 158, 11, 0.08)',
-                color: (activeTab === 'mule-networks' && muleSubTab === 'medium') ? '#FFFFFF' : '#FBBF24',
-                border: (activeTab === 'mule-networks' && muleSubTab === 'medium')
-                  ? '1px solid rgba(245, 158, 11, 0.6)'
-                  : '1px solid rgba(245, 158, 11, 0.25)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-              title="Tier 2 Medium Risk Surveillance (30–59)"
-            >
-              <ShieldAlert size={13} />
-              <span>Tier 2 (Medium)</span>
-            </button>
-
-            {/* Navigation 2: High Transactions */}
-            <button
-              onClick={() => {
-                setActiveTab('mule-networks');
-                setMuleSubTab('high');
-              }}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 5,
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                background: (activeTab === 'mule-networks' && muleSubTab === 'high')
-                  ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)'
-                  : 'rgba(239, 68, 68, 0.08)',
-                color: (activeTab === 'mule-networks' && muleSubTab === 'high') ? '#FFFFFF' : '#F87171',
-                border: (activeTab === 'mule-networks' && muleSubTab === 'high')
-                  ? '1px solid rgba(239, 68, 68, 0.6)'
-                  : '1px solid rgba(239, 68, 68, 0.25)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-              title="Tier 3 High Risk Mule Rings & Liens (≥ 60)"
-            >
-              <AlertTriangle size={13} />
-              <span>Tier 3 (High)</span>
-            </button>
-
-            {/* Topology Graph Tab Button */}
-            <button
-              onClick={() => {
-                setActiveTab('mule-networks');
-                setMuleSubTab('graph');
-              }}
-              style={{
-                padding: '5px 12px',
-                borderRadius: 5,
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                background: (activeTab === 'mule-networks' && (muleSubTab === 'graph' || muleSubTab === 'all'))
-                  ? 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)'
-                  : 'rgba(139, 92, 246, 0.08)',
-                color: (activeTab === 'mule-networks' && (muleSubTab === 'graph' || muleSubTab === 'all')) ? '#FFFFFF' : '#C084FC',
-                border: (activeTab === 'mule-networks' && (muleSubTab === 'graph' || muleSubTab === 'all'))
-                  ? '1px solid rgba(139, 92, 246, 0.6)'
-                  : '1px solid rgba(139, 92, 246, 0.25)',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-              title="Interactive Multi-Bank Network Topology Graph"
-            >
-              <Network size={13} />
-              <span>Topology Graph</span>
-            </button>
-          </div>
-
-          <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.1)' }} />
-
-          {/* Lien Protection Layer Tab Button */}
-          <button
-            onClick={() => setActiveTab('lien-layer')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              background: activeTab === 'lien-layer' ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)' : 'transparent',
-              color: activeTab === 'lien-layer' ? '#fff' : '#94A3B8',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-            title="Controlled Funds & Lien Protection Layer"
-          >
-            <Lock size={14} />
-            <span>Lien Layer</span>
-          </button>
-
-          <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.1)' }} />
-
-          {/* Forensics Tab Button */}
-          <button
-            onClick={() => setActiveTab('forensics')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              background: activeTab === 'forensics' ? 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)' : 'transparent',
-              color: activeTab === 'forensics' ? '#fff' : '#94A3B8',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-            title="Transaction Graph Forensics, RL Intelligence & PDF Audit Dossier"
-          >
-            <GitFork size={14} />
-            <span>Forensics &amp; Dossier</span>
-          </button>
-
-          <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.1)' }} />
-
-          {[
-            ['sim-lab', 'Simulation Lab'],
-            ['blue-team', 'Blue Team'],
-            ['human-review', 'Human Review'],
-            ['learning', 'Learning'],
-            ['bank-reports', 'Reports'],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              style={{
-                padding: '5px 10px',
-                borderRadius: 4,
-                border: activeTab === key ? '1px solid rgba(59,130,246,0.5)' : '1px solid transparent',
-                cursor: 'pointer',
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                background: activeTab === key ? 'rgba(59,130,246,0.18)' : 'transparent',
-                color: activeTab === key ? '#F1F5F9' : '#94A3B8',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Status Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto', flexShrink: 0 }}>
-          {apiOnline ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.76rem', color: '#34D399', whiteSpace: 'nowrap' }}>
-              <span className="live-dot" />
-              <Wifi size={13} />
-              <span>Active</span>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.76rem', color: '#F87171', whiteSpace: 'nowrap' }}>
-              <WifiOff size={13} />
-              <span>Offline</span>
-            </div>
+              {BANKS.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
           )}
 
-          <span style={{ fontSize: '0.70rem', color: '#64748B', whiteSpace: 'nowrap' }}>
-            {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </span>
-
-          <button
-            className="btn btn-outline"
-            onClick={checkHealth}
-            style={{ padding: '4px 8px', fontSize: '0.72rem' }}
-            title="Refresh status"
-          >
-            <RefreshCw size={12} />
+          <button type="button" className="soc-btn soc-btn--amber" onClick={() => setNotifOpen(true)}>
+            Notifications ({notifications.length})
           </button>
         </div>
-      </header>
+      }
+    >
+      <div className="d3-grid">
+        <PortalCaseList
+          cases={portalData?.cases || []}
+          loading={casesLoading}
+          error={casesErr}
+          selectedCaseId={selectedCaseId}
+          sharedOnly={sharedOnly}
+          onToggleSharedOnly={setSharedOnly}
+          onSelectCase={(cid) => setSelectedCaseId(cid)}
+          onRetry={refreshAll}
+        />
 
-      {/* Main Content Area */}
-      <main style={{ flex: 1 }}>
-        {activeTab === 'overview' && (
-          <AdslUnifiedDashboard
-            onNavigateToGraph={() => {
-              setActiveTab('mule-networks');
-              setMuleSubTab('high');
-            }}
-          />
-        )}
+        <DossierViewer
+          role={role}
+          bank={adminBank}
+          dossier={dossier}
+          loading={dossierLoading}
+          error={dossierErr}
+          onRefresh={() => loadDossier(selectedCaseId)}
+        />
 
-        {activeTab === 'mule-networks' && (
-          <MuleNetworksView
-            activeSubNav={muleSubTab}
-            onSubNavChange={(sub) => setMuleSubTab(sub)}
-          />
-        )}
+        <EvidenceRequestPanel
+          role={role}
+          adminBank={adminBank}
+          selectedCase={dossier?.case}
+          requests={dossier?.evidence_requests || []}
+          onChanged={refreshAll}
+        />
+      </div>
 
-        {activeTab === 'lien-layer' && <LienLayerTab />}
-
-        {activeTab === 'forensics' && <ForensicsTab />}
-
-        {activeTab === 'sim-lab' && <SimulationLabView />}
-
-        {activeTab === 'blue-team' && <BlueTeamCenterView />}
-
-        {activeTab === 'human-review' && <HumanReviewCenterView />}
-
-        {activeTab === 'learning' && <LearningMonitorView />}
-
-        {activeTab === 'bank-reports' && <ForensicReportsView />}
-      </main>
-
-      {/* Footer */}
-      <footer style={{
-        padding: '12px 28px',
-        borderTop: '1px solid rgba(255,255,255,0.06)',
-        fontSize: '0.72rem',
-        color: '#64748B',
-        display: 'flex',
-        justifyContent: 'space-between',
-        marginTop: 'auto',
-      }}>
-        <span>ADSL Autonomous Decentralized Security Layer • GATv2 PyTorch Graph Neural Networks</span>
-        <span>Coordinator API: <code>localhost:8002</code> │ Simulator: <code>localhost:5173</code> │ Bank SOC: <code>localhost:5174</code></span>
-      </footer>
-    </div>
+      <NotificationsDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        notifications={notifications}
+        onSelectCaseId={(cid) => setSelectedCaseId(cid)}
+      />
+    </SocShell>
   );
 }

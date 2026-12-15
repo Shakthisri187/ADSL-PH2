@@ -1,0 +1,5 @@
+model,roc_auc,pr_auc,macro_f1,illicit_f1
+XGBoost,0.8644,0.5578,0.7943,0.6038
+GraphSAGE,0.7734,0.4199,0.7096,0.444
+Original_ADSL_GATv2,0.7927,0.215,0.5847,0.2428
+ADSL_OPT,0.834,0.4507,0.6886,0.4116
