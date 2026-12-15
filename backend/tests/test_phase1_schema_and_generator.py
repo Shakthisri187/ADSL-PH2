@@ -244,8 +244,18 @@ def test_audit_log_tamper_evidence():
         ok, err = verify_audit_chain(conn)
         assert ok is True, err
 
-        # Simulate in-transaction tamper, verify detection, then rollback
+        # Simulate in-transaction tamper (temporarily bypassing Phase 8 trigger in-tx), verify detection, then rollback
         with conn.cursor() as cur:
+            cur.execute(
+                """
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_prevent_audit_log_mutation') THEN
+                        ALTER TABLE audit_log DISABLE TRIGGER trg_prevent_audit_log_mutation;
+                    END IF;
+                END $$;
+                """
+            )
             cur.execute("UPDATE audit_log SET action = 'TAMPERED' WHERE audit_id = %s", (entry["audit_id"],))
             ok_tamper, msg_tamper = verify_audit_chain(conn)
             assert ok_tamper is False
