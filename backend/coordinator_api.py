@@ -81,6 +81,12 @@ try:
 except Exception as _rev_learn_err:
     _logger.warning("Could not register review_learning_router", extra={"extra_fields": {"error": str(_rev_learn_err)}})
 
+try:
+    from investigations_v2.api_routes import investigations_v2_router
+    app.include_router(investigations_v2_router)
+except Exception as _inv_v2_err:
+    _logger.warning("Could not register investigations_v2_router", extra={"extra_fields": {"error": str(_inv_v2_err)}})
+
 # Direct aliases for /adsl/... matching specification
 @app.post("/adsl/transaction")
 def adsl_tx_direct(req: dict):
