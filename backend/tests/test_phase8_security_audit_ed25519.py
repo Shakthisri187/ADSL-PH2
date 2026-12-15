@@ -72,6 +72,7 @@ def _cleanup_p8(banks_accs: list[tuple[str, str]], tx_prefix: str, case_ids: lis
                 cur.execute("DELETE FROM cases WHERE case_id = ANY(%s)", (case_ids,))
             if sig_ids:
                 cur.execute("DELETE FROM signed_artifacts WHERE signature_id = ANY(%s)", (sig_ids,))
+            cur.execute("DELETE FROM online_replay_buffer WHERE transaction_id LIKE %s", (f"{tx_prefix}%",))
             cur.execute("DELETE FROM coordinator_policy_experiences WHERE transaction_id LIKE %s", (f"{tx_prefix}%",))
             cur.execute("DELETE FROM coordinator_v2_decisions WHERE transaction_id LIKE %s", (f"{tx_prefix}%",))
             cur.execute("DELETE FROM cross_bank_edges WHERE transaction_id LIKE %s", (f"{tx_prefix}%",))
