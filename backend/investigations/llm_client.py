@@ -1,13 +1,10 @@
 """
 Refactored Investigations LLM Adapter:
-Delegates cleanly to unified `adsl_core.llm.LLMClient` (Ollama default, Gemini via env var),
+Delegates cleanly to unified `adsl_core.llm.LLMClient` (Google Gemini with deterministic fallback),
 preserving legacy compatibility aliases (`GeminiClient`, `GLOBAL_GEMINI_CLIENT`).
 """
 
 from __future__ import annotations
-
-import os
-from typing import Any
 
 from adsl_core.llm import GLOBAL_LLM_CLIENT, LLMClient
 
@@ -20,9 +17,7 @@ def get_gemini_api_key() -> str:
 
 
 def is_llm_configured() -> bool:
-    if GLOBAL_LLM_CLIENT.provider == "gemini":
-        return bool(get_gemini_api_key())
-    return True
+    return bool(get_gemini_api_key())
 
 
 def get_gemini_model_name() -> str:

@@ -27,9 +27,7 @@ class ADSLSettings(BaseModel):
     iob_database_url: str = Field(default="")
 
     token_secret: str = Field(default="")
-    llm_provider: str = Field(default="ollama")
-    ollama_base_url: str = Field(default="http://127.0.0.1:11434")
-    ollama_model: str = Field(default="llama3.1:8b")
+    llm_provider: str = Field(default="gemini")
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-2.5-flash")
     gemini_embed_model: str = Field(default="gemini-embedding-001")
@@ -74,9 +72,7 @@ def get_settings() -> ADSLSettings:
         axis_database_url=os.environ.get("AXIS_DATABASE_URL", ""),
         iob_database_url=os.environ.get("IOB_DATABASE_URL", ""),
         token_secret=os.environ.get("ADSL_TOKEN_SECRET", ""),
-        llm_provider=os.environ.get("ADSL_LLM_PROVIDER", "ollama"),
-        ollama_base_url=os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
-        ollama_model=os.environ.get("OLLAMA_MODEL", "llama3.1:8b"),
+        llm_provider=os.environ.get("ADSL_LLM_PROVIDER", "gemini"),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
         gemini_embed_model=os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),

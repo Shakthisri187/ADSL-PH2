@@ -1,6 +1,6 @@
 """
 Phase 7 Read-Only LangGraph Investigator Agent Subsystem:
-- Unified LLMClient adapter (Ollama default, Gemini via env var)
+- Unified Gemini LLMClient adapter with evidence-grounded deterministic fallback
 - Local FAISS RAG index over reviewed cases & fraud-typology documents
 - Graph-embedding FAISS nearest-neighbor topology ring matcher
 - Strictly read-only tool executor (all lien/ledger/shadow writes rejected)

@@ -37,8 +37,8 @@ def test_env_example_and_pinned_requirements():
         "ADSL_TEST_DB",
         "ADSL_TOKEN_SECRET",
         "ADSL_LLM_PROVIDER",
-        "OLLAMA_BASE_URL",
         "GEMINI_API_KEY",
+        "GEMINI_MODEL",
     ):
         assert required_key in env_text, f"Missing {required_key} in .env.example"
 

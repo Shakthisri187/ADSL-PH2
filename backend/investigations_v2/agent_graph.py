@@ -3,7 +3,7 @@ Phase 7 LangGraph Investigator Workflow (Read-Only, Asynchronous / On-Demand):
 Nodes:
   1. gather_tools  -> strictly read-only queries (account history, safety status, ego-subgraph, dry-run scorer)
   2. rag_topology  -> FAISS RAG over review_case_memory + fraud_typologies/*.md & FAISS graph-embedding ring matcher
-  3. synthesize    -> LLMClient adapter (Ollama default, Gemini via env var) with grounded fallback & case citations
+  3. synthesize    -> Gemini LLMClient adapter with grounded fallback & case citations
 
 Outputs:
   - Per-decision reasoning

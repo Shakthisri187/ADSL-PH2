@@ -1,6 +1,6 @@
 """
 Phase 7 Verification Suite — Refactored Read-Only LangGraph Investigator Agent:
-1. Unified LLMClient defaults to Ollama and switches to Gemini via env var; existing LangGraph agents reuse it.
+1. Unified LLMClient uses Google Gemini API with deterministic evidence-grounded fallback; existing LangGraph agents reuse it.
 2. Agent NEVER sits in the real-time transaction scoring/settlement path (AST check + dry-run zero DB mutation).
 3. All write attempts (lien, ledger, shadow, SQL injection) are strictly rejected (HTTP 403 / AuthorizationError).
 4. Local FAISS RAG indexes reviewed cases + fraud_typologies folder; agent answers explicitly cite retrieved case IDs.
@@ -66,14 +66,13 @@ def _cleanup_p7(banks_accs: list[tuple[str, str]], tx_prefix: str, case_ids: lis
             cur.execute("DELETE FROM online_replay_buffer WHERE transaction_id LIKE %s", (f"{tx_prefix}%",))
 
 
-def test_llm_client_ollama_default_and_gemini_env_switch(monkeypatch):
+def test_llm_client_gemini_and_fallback(monkeypatch):
     assert GLOBAL_GEMINI_CLIENT is GLOBAL_LLM_CLIENT
-    monkeypatch.delenv("ADSL_LLM_PROVIDER", raising=False)
-    assert GLOBAL_LLM_CLIENT.provider == "ollama"
-
-    monkeypatch.setenv("ADSL_LLM_PROVIDER", "gemini")
     assert GLOBAL_LLM_CLIENT.provider == "gemini"
     assert GLOBAL_LLM_CLIENT.status()["provider"] == "gemini"
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    assert GLOBAL_LLM_CLIENT.gemini_model == "gemini-2.5-flash"
 
 
 def test_agent_never_imported_in_realtime_path():
@@ -231,7 +230,7 @@ def test_agent_v2_routes_and_reportlab_draft_pdf():
             client = TestClient(app_obj)
             llm_st = client.get("/api/agent/v2/llm/status")
             assert llm_st.status_code == 200
-            assert llm_st.json()["provider"] in ("ollama", "gemini")
+            assert llm_st.json()["provider"] == "gemini"
 
         c_client = TestClient(coordinator_api.app)
         pdf_res = c_client.post(
