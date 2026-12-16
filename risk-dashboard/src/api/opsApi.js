@@ -91,13 +91,26 @@ export const opsApi = {
   askAdsl: (role, payload) =>
     requestJson('POST', '/api/agent/v2/ask', { role, body: payload }),
 
+  listReports: (role, bank = '') =>
+    requestJson('GET', '/api/ops/reports', {
+      role,
+      bank,
+      params: { bank: bank || undefined, limit: 80 },
+    }),
+
   generateSignedReport: (role, payload) =>
     requestJson('POST', '/api/ops/reports/generate', { role, body: payload }),
 
-  verifyAndViewReport: (role, reportId, hashcode) =>
+  revealReportKey: (role, reportId, password) =>
+    requestJson('POST', `/api/ops/reports/${encodeURIComponent(reportId)}/reveal-key`, {
+      role,
+      body: { password },
+    }),
+
+  verifyAndViewReport: (role, reportId, accessKey) =>
     requestJson('POST', `/api/ops/reports/${encodeURIComponent(reportId)}/verify-view`, {
       role,
-      body: { hashcode },
+      body: { access_key: accessKey },
     }),
 
   verifyReport: (role, payload) =>

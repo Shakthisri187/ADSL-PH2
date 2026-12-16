@@ -65,10 +65,10 @@ export const portalApi = {
   getNotifications: (role, bank = '') =>
     reqJson('GET', '/api/portal/notifications', { role, bank, params: { limit: 30 } }),
 
-  verifyUnlockReport: (role, reportId, hashcode) =>
+  verifyUnlockReport: (role, reportId, accessKey) =>
     reqJson('POST', `/api/portal/reports/${encodeURIComponent(reportId)}/verify-unlock`, {
       role,
-      body: { hashcode },
+      body: { access_key: accessKey },
     }),
 
   submitDecision: (role, reportId, payload) =>
@@ -77,10 +77,10 @@ export const portalApi = {
       body: payload,
     }),
 
-  downloadUnlockedPdf: async (role, reportId, hashcode) => {
+  downloadUnlockedPdf: async (role, reportId, accessKey) => {
     const res = await fetch(`/api/portal/reports/${encodeURIComponent(reportId)}/pdf`, {
       method: 'GET',
-      headers: buildHeaders(role, '', false, { 'X-Report-Hashcode': hashcode }),
+      headers: buildHeaders(role, '', false, { 'X-Report-Access-Key': accessKey }),
     });
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;

@@ -19,6 +19,7 @@ from adsl_core.errors import AuthorizationError, NotFoundError
 from adsl_core.rbac import assert_role_allowed, get_current_actor, get_current_role
 from adsl_core.signing import tokenize_account
 
+from .access_key_crypto import normalize_access_key, verify_access_key
 from .dossier_builder import render_dossier_html, seal_report_payload, unseal_report_payload
 from .ed25519_signer import verify_artifact_signature, verify_report
 from .evidence_workflow import list_evidence_requests
@@ -27,11 +28,13 @@ portal_router = APIRouter(prefix="/api/portal", tags=["Evidence Portal (Phase 11
 
 
 class UnlockReportRequest(BaseModel):
-    hashcode: str
+    access_key: Optional[str] = None
+    hashcode: Optional[str] = None
 
 
 class SubmitPortalDecisionRequest(BaseModel):
-    hashcode: str
+    access_key: Optional[str] = None
+    hashcode: Optional[str] = None
     choice: str  # 'CONFIRMED_MULE' | 'GENUINE_RELEASE' | 'NEEDS_MORE_EVIDENCE'
     reason: str
     reviewed_by: str = ""
@@ -310,7 +313,8 @@ def get_portal_dossier(
             cur.execute(
                 """
                 SELECT report_id, status, payload, signature_id, signing_key_id,
-                       payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at
+                       payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at,
+                       access_key_masked
                 FROM reports
                 WHERE case_id = %s AND report_id NOT LIKE 'DRFT_%%'
                 ORDER BY shared_to_portal DESC, shared_at DESC NULLS LAST, created_at DESC
@@ -323,7 +327,8 @@ def get_portal_dossier(
                 cur.execute(
                     """
                     SELECT report_id, status, payload, signature_id, signing_key_id,
-                           payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at
+                           payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at,
+                           access_key_masked
                     FROM reports
                     WHERE case_id = %s
                     ORDER BY shared_to_portal DESC, shared_at DESC NULLS LAST, created_at DESC
@@ -488,10 +493,10 @@ def get_portal_dossier(
                 }
             )
 
-    # Reports stay LOCKED and unverified until investigator supplies the verification hashcode key
+    # Reports stay LOCKED and unverified until investigator supplies the report access key
     reports_out: List[Dict[str, Any]] = []
     for rr in rep_rows:
-        rid, rst, _rpayload, sid, skid, _psha, _mvh, shared, sh_at, sh_by, cat = rr
+        rid, rst, _rpayload, sid, skid, _psha, _mvh, shared, sh_at, sh_by, cat, ak_masked = rr
         reports_out.append(
             {
                 "report_id": rid,
@@ -499,6 +504,7 @@ def get_portal_dossier(
                 "locked": True,
                 "unlocked": False,
                 "requires_hashcode": True,
+                "access_key_masked": ak_masked,
                 "signature_id": sid,
                 "signing_key_id": skid,
                 "shared_to_portal": bool(shared),
@@ -566,7 +572,7 @@ def get_portal_dossier(
 def _decrypt_and_verify_report_for_portal(
     *,
     report_id: str,
-    hashcode: str,
+    access_key: str,
     actor: str,
     role: str,
 ) -> Dict[str, Any]:
@@ -575,7 +581,8 @@ def _decrypt_and_verify_report_for_portal(
             cur.execute(
                 """
                 SELECT report_id, case_id, bank_scope, status, payload, signature_id,
-                       signing_key_id, payload_sha256, shared_to_portal, shared_at, shared_by
+                       signing_key_id, payload_sha256, shared_to_portal, shared_at, shared_by,
+                       access_key_hash, access_key_masked
                 FROM reports
                 WHERE report_id = %s
                 """,
@@ -585,9 +592,23 @@ def _decrypt_and_verify_report_for_portal(
     if not row:
         raise NotFoundError(f"Report {report_id} not found")
 
-    rid, case_id, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at, sh_by = row
+    rid, case_id, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at, sh_by, ak_hash, ak_masked = row
+    if ak_hash and not verify_access_key(ak_hash, access_key):
+        try:
+            append_audit_log(
+                actor=actor,
+                actor_role=role,
+                action="REPORT_UNLOCK_FAILED",
+                resource_type="REPORT",
+                resource_id=rid,
+                bank_scope=bank_scope or "CONSORTIUM",
+                payload={"case_id": case_id, "reason": "invalid_access_key"},
+            )
+        except Exception:
+            pass
+        raise AuthorizationError("Invalid report access key — access denied. Confirm the key conveyed by Bank Admin.")
     try:
-        envelope = unseal_report_payload(stored_payload, hashcode, expected_sha256=psha)
+        envelope = unseal_report_payload(stored_payload, normalize_access_key(access_key) if ak_hash else access_key)
     except ValueError as exc:
         try:
             append_audit_log(
@@ -601,7 +622,7 @@ def _decrypt_and_verify_report_for_portal(
             )
         except Exception:
             pass
-        raise AuthorizationError("Invalid verification hashcode — access denied. Confirm the hashcode conveyed by Bank Admin.") from exc
+        raise AuthorizationError("Invalid report access key — access denied. Confirm the key conveyed by Bank Admin.") from exc
 
     inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
     sig_ver = verify_report(report_id=rid, case_id=case_id, report_payload=inner_payload)
@@ -638,6 +659,7 @@ def _decrypt_and_verify_report_for_portal(
         "signature_id": sid,
         "signing_key_id": skid,
         "short_hash": short_hash,
+        "access_key_masked": ak_masked,
         "shared_to_portal": bool(shared),
         "shared_at": sh_at.isoformat() if sh_at else None,
         "shared_by": sh_by,
@@ -656,7 +678,7 @@ def verify_and_unlock_portal_report(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    """Manually verifies the hashcode conveyed by Bank Admin, checks Ed25519 signature, and decrypts the dossier."""
+    """Manually verifies the report access key conveyed by Bank Admin, checks Ed25519 signature, and decrypts the dossier."""
     eff_role = get_current_role("") or x_adsl_role
     eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
     role = assert_role_allowed(
@@ -668,9 +690,10 @@ def verify_and_unlock_portal_report(
         resource_id=report_id,
         require_explicit_role=True,
     )
+    cand_key = req.access_key or req.hashcode or ""
     return _decrypt_and_verify_report_for_portal(
         report_id=report_id,
-        hashcode=req.hashcode,
+        access_key=cand_key,
         actor=eff_actor,
         role=role,
     )
@@ -683,7 +706,7 @@ def submit_portal_decision(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    """Saves Investigator Decision box into the sealed report using the SAME hashcode and notifies Ops Admin."""
+    """Saves or updates Investigator Decision box into the sealed report using the SAME access key and resends to Ops Admin."""
     import json
     from datetime import datetime, timezone
     from adsl_core.errors import ValidationError
@@ -704,14 +727,16 @@ def submit_portal_decision(
         raise ValidationError("choice must be CONFIRMED_MULE, GENUINE_RELEASE, or NEEDS_MORE_EVIDENCE")
     reason = (req.reason or "").strip()
     if not reason:
-        raise ValidationError("Decision reason is required")
+        raise ValidationError("Decision reason / comments are required")
 
+    cand_key = req.access_key or req.hashcode or ""
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT report_id, case_id, bank_scope, version, payload, payload_sha256,
-                       signature_id, signing_key_id, shared_to_portal, shared_at, shared_by
+                       signature_id, signing_key_id, shared_to_portal, shared_at, shared_by,
+                       access_key_hash, access_key_masked
                 FROM reports WHERE report_id = %s
                 """,
                 (report_id,),
@@ -719,18 +744,23 @@ def submit_portal_decision(
             row = cur.fetchone()
     if not row:
         raise NotFoundError(f"Report {report_id} not found")
-    rid, cid, bank_scope, ver, stored_payload, psha, sid, skid, shared, sh_at, sh_by = row
+    rid, cid, bank_scope, ver, stored_payload, psha, sid, skid, shared, sh_at, sh_by, ak_hash, ak_masked = row
 
+    if ak_hash and not verify_access_key(ak_hash, cand_key):
+        raise AuthorizationError("Invalid report access key — cannot edit or submit decision.")
+    seal_key = normalize_access_key(cand_key) if ak_hash else cand_key
     try:
-        envelope = unseal_report_payload(stored_payload, req.hashcode, expected_sha256=psha)
+        envelope = unseal_report_payload(stored_payload, seal_key)
     except ValueError as exc:
-        raise AuthorizationError("Invalid verification hashcode — cannot submit decision on sealed dossier.") from exc
+        raise AuthorizationError("Invalid report access key — cannot edit or submit decision.") from exc
 
     inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
     sig_ver = verify_report(report_id=rid, case_id=cid, report_payload=inner_payload)
     if not sig_ver.get("valid"):
         raise AuthorizationError("Ed25519 signature verification failed")
 
+    prev_dec = envelope.get("investigator_decision") if isinstance(envelope, dict) else None
+    prev_edits = int((prev_dec or {}).get("edit_count", 0))
     dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
     short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
     now_iso = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
@@ -741,6 +771,7 @@ def submit_portal_decision(
         "reviewed_at": (req.reviewed_at or now_iso).strip(),
         "signature_ref": (req.signature_ref or f"{eff_actor} ({short_hash})").strip(),
         "submitted_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "edit_count": prev_edits + 1,
     }
     html_dossier = render_dossier_html(
         dossier_data or {"case_id": cid, "generated_at": now_iso, "status_chip_label": "Decision Submitted"},
@@ -750,7 +781,7 @@ def submit_portal_decision(
     )
     updated_envelope = seal_report_payload(
         {"report_payload": inner_payload, "html_dossier": html_dossier, "investigator_decision": decision_obj},
-        str(psha),
+        seal_key,
         case_id=cid,
         bank_scope=str(bank_scope or "SBI"),
         version=int(ver or 1),
@@ -783,7 +814,7 @@ def submit_portal_decision(
             resource_type="REPORT",
             resource_id=rid,
             bank_scope=bank_scope or "CONSORTIUM",
-            payload={"case_id": cid, "choice": choice, "reviewed_by": decision_obj["reviewed_by"]},
+            payload={"case_id": cid, "choice": choice, "reviewed_by": decision_obj["reviewed_by"], "edit_count": decision_obj["edit_count"]},
         )
     except Exception:
         pass
@@ -795,6 +826,7 @@ def submit_portal_decision(
         "decision_submitted": True,
         "unlocked": True,
         "short_hash": short_hash,
+        "access_key_masked": ak_masked,
         "signing_key_id": skid,
         "signature_verification": sig_ver,
         "investigator_decision": decision_obj,
@@ -805,11 +837,12 @@ def submit_portal_decision(
 @portal_router.get("/reports/{report_id}/pdf")
 def download_unlocked_portal_pdf(
     report_id: str,
+    x_report_access_key: Optional[str] = Header(None),
     x_report_hashcode: Optional[str] = Header(None),
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    """Downloads signed forensic PDF strictly after hashcode key verification (403 otherwise)."""
+    """Downloads signed forensic PDF strictly after access-key verification (403 otherwise)."""
     eff_role = get_current_role("") or x_adsl_role
     eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
     role = assert_role_allowed(
@@ -821,12 +854,13 @@ def download_unlocked_portal_pdf(
         resource_id=report_id,
         require_explicit_role=True,
     )
-    if not x_report_hashcode:
-        raise AuthorizationError("X-Report-Hashcode header required to open/download report")
+    cand_key = x_report_access_key or x_report_hashcode or ""
+    if not cand_key:
+        raise AuthorizationError("X-Report-Access-Key header required to open/download report")
 
     unlocked = _decrypt_and_verify_report_for_portal(
         report_id=report_id,
-        hashcode=x_report_hashcode,
+        access_key=cand_key,
         actor=eff_actor,
         role=role,
     )

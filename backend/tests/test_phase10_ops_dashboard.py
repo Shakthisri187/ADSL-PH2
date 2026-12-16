@@ -189,24 +189,46 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
         assert cd["balances"]["held_balance"] >= 30_000
         assert any(h["status"] == "HELD" and h["seconds_remaining"] > 0 for h in cd["lien_holds"])
 
-        # Generate + Ed25519-sign + seal report -> bank-admin verifies & previews via key -> share to portal
+        # Generate + Ed25519-sign + seal report -> masked access key + password-gated 15s reveal -> verify-view -> share
+        import re
         gen_res = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "Phase 10 test"}, headers=ba_headers)
         assert gen_res.status_code == 200
         rep = gen_res.json()
         report_ids.append(rep["report_id"])
         sig_ids.append(rep["signature"]["signature_id"])
         assert rep["status"] == "SIGNED"
-        assert len(rep["verification_hashcode"]) == 64
+        assert "access_key" not in rep
+        assert re.match(r"^••••-••••-••••-[A-Z2-9]{4}$", rep["access_key_masked"])
+
+        rep_list = client.get("/api/ops/reports?bank=SBI", headers=ba_headers).json()["reports"]
+        listed = next((r for r in rep_list if r["report_id"] == rep["report_id"]), None)
+        assert listed is not None and listed["access_key_masked"] == rep["access_key_masked"]
+
+        assert client.post(
+            f"/api/ops/reports/{rep['report_id']}/reveal-key",
+            json={"password": "wrong-password"},
+            headers=ba_headers,
+        ).status_code == 403
+        rev_res = client.post(
+            f"/api/ops/reports/{rep['report_id']}/reveal-key",
+            json={"password": os.environ.get("ADSL_AUTH_BANK_ADMIN_PASS", "adsl-bank-2026")},
+            headers=ba_headers,
+        )
+        assert rev_res.status_code == 200
+        access_key = rev_res.json()["access_key"]
+        assert rev_res.json()["ttl_seconds"] == 15
+        assert re.match(r"^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$", access_key)
+        assert access_key != rep["signature"]["payload_sha256"]
 
         bad_view = client.post(
             f"/api/ops/reports/{rep['report_id']}/verify-view",
-            json={"hashcode": "0" * 64},
+            json={"access_key": "AAAA-BBBB-CCCC-DDDD"},
             headers=ba_headers,
         )
         assert bad_view.status_code == 403
         good_view = client.post(
             f"/api/ops/reports/{rep['report_id']}/verify-view",
-            json={"hashcode": rep["verification_hashcode"]},
+            json={"access_key": access_key},
             headers=ba_headers,
         )
         assert good_view.status_code == 200

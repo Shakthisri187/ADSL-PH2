@@ -214,3 +214,22 @@ def get_session(authorization: Optional[str] = Header(None)):
     if not sess:
         raise AuthenticationError("Missing or expired session token")
     return sess
+
+
+def verify_admin_password(password: str, *, username: Optional[str] = None) -> bool:
+    """Re-verifies bank-admin password against the configured credential directory (no secrets logged)."""
+    cand = (password or "").strip()
+    if not cand:
+        return False
+    if username:
+        acct = _ACCOUNT_DIRECTORY.get(username.strip().lower())
+        if not acct or acct.get("role") != "bank-admin":
+            return False
+        expected = (os.environ.get(acct["env_var"]) or acct["default_pass"]).strip()
+        return hmac.compare_digest(cand, expected)
+    for acct in _ACCOUNT_DIRECTORY.values():
+        if acct.get("role") == "bank-admin":
+            expected = (os.environ.get(acct["env_var"]) or acct["default_pass"]).strip()
+            if hmac.compare_digest(cand, expected):
+                return True
+    return False

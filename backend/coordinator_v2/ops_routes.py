@@ -47,7 +47,12 @@ class OpsShareReportRequest(BaseModel):
 
 
 class OpsVerifyViewRequest(BaseModel):
-    hashcode: str
+    access_key: Optional[str] = None
+    hashcode: Optional[str] = None
+
+
+class OpsRevealKeyRequest(BaseModel):
+    password: str
 
 
 def _resolve_token_map() -> Dict[str, Dict[str, Any]]:
@@ -745,7 +750,8 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                     """
                     SELECT report_id, status, signature_id, signing_key_id, payload_sha256,
                            model_version_hashes, shared_to_portal, shared_at, created_at,
-                           (payload ? 'investigator_decision') AS has_inv_dec
+                           (payload ? 'investigator_decision') AS has_inv_dec,
+                           access_key_masked
                     FROM reports
                     WHERE case_id = %s AND report_id NOT LIKE 'DRFT_%%'
                     ORDER BY created_at DESC
@@ -753,7 +759,7 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                     """,
                     (case_row[0],),
                 )
-                for rid, rst, sid, skid, psha, mvh, shared, sh_at, cat, has_inv_dec in cur.fetchall():
+                for rid, rst, sid, skid, psha, mvh, shared, sh_at, cat, has_inv_dec, ak_masked in cur.fetchall():
                     reports.append(
                         {
                             "report_id": rid,
@@ -761,6 +767,7 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                             "signature_id": sid,
                             "signing_key_id": skid,
                             "short_hash": (f"{psha[:4]}…{psha[-4:]}" if psha else None),
+                            "access_key_masked": ak_masked,
                             "model_version_hashes": dict(mvh or {}),
                             "shared_to_portal": bool(shared),
                             "shared_at": sh_at.isoformat() if sh_at else None,
@@ -1036,19 +1043,51 @@ def generate_and_sign_ops_report(
         signer_actor=x_adsl_actor or get_current_actor("BANK_ADMIN"),
         signer_role=x_adsl_role or get_current_role("bank-admin"),
     )
-    verification_hashcode = str(sig["payload_sha256"])
-    short_hash = f"{verification_hashcode[:4]}…{verification_hashcode[-4:]}"
+    from security_v2.access_key_crypto import (
+        encrypt_access_key_for_admin,
+        generate_report_access_key,
+        hash_access_key,
+        mask_access_key,
+    )
+
+    access_key = generate_report_access_key()
+    access_key_hash = hash_access_key(access_key)
+    access_key_enc = encrypt_access_key_for_admin(access_key, report_id=report_id)
+    access_key_masked = mask_access_key(access_key)
+
+    integrity_sha = str(sig["payload_sha256"])
+    short_hash = f"{integrity_sha[:4]}…{integrity_sha[-4:]}"
     html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=True)
     sealed_envelope = seal_report_payload(
         {"report_payload": report_payload, "html_dossier": html_dossier},
-        verification_hashcode,
+        access_key,
         case_id=eff_case_id,
         bank_scope=eff_bank,
         version=1,
     )
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
-            cur.execute("UPDATE reports SET payload = %s::jsonb WHERE report_id = %s", (json.dumps(sealed_envelope), report_id))
+            cur.execute(
+                """
+                UPDATE reports
+                SET payload = %s::jsonb,
+                    access_key_hash = %s,
+                    access_key_encrypted = %s,
+                    access_key_masked = %s
+                WHERE report_id = %s
+                """,
+                (json.dumps(sealed_envelope), access_key_hash, access_key_enc, access_key_masked, report_id),
+            )
+            append_audit_log_with_conn(
+                c_conn,
+                actor=x_adsl_actor or get_current_actor("BANK_ADMIN"),
+                actor_role=x_adsl_role or get_current_role("bank-admin"),
+                action="REPORT_ACCESS_KEY_CREATED",
+                resource_type="REPORT",
+                resource_id=report_id,
+                bank_scope=eff_bank,
+                payload={"case_id": eff_case_id, "access_key_masked": access_key_masked},
+            )
         c_conn.commit()
 
     return {
@@ -1057,8 +1096,133 @@ def generate_and_sign_ops_report(
         "status": "SIGNED",
         "report_payload": report_payload,
         "signature": sig,
-        "verification_hashcode": verification_hashcode,
+        "access_key_masked": access_key_masked,
         "short_hash": short_hash,
+    }
+
+
+@ops_router.get("/reports")
+def list_ops_generated_reports(
+    bank: Optional[str] = Query(None),
+    x_adsl_bank: Optional[str] = Header(None),
+    limit: int = Query(80, ge=1, le=200),
+):
+    """Lists generated reports with masked access keys (never exposes plaintext or salted hashes)."""
+    raw_bank = (bank or x_adsl_bank or "").strip().upper()
+    bank_scope = raw_bank if raw_bank in ("SBI", "AXIS", "IOB") else ""
+    where = ["r.report_id NOT LIKE 'DRFT_%%'"]
+    params: list[Any] = []
+    if bank_scope:
+        where.append("r.bank_scope = %s")
+        params.append(bank_scope)
+    params.append(limit)
+
+    items: List[Dict[str, Any]] = []
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT r.report_id, r.case_id, r.bank_scope, r.status, r.signature_id,
+                       r.signing_key_id, r.payload_sha256, r.shared_to_portal,
+                       r.shared_at, r.created_at, r.access_key_masked,
+                       (r.payload ? 'investigator_decision') AS has_inv_dec
+                FROM reports r
+                WHERE {' AND '.join(where)}
+                ORDER BY r.created_at DESC
+                LIMIT %s
+                """,
+                tuple(params),
+            )
+            for rid, cid, bscope, rst, sid, skid, psha, shared, sh_at, cat, ak_masked, has_inv_dec in cur.fetchall():
+                items.append(
+                    {
+                        "report_id": rid,
+                        "case_id": cid,
+                        "bank_scope": bscope,
+                        "status": rst,
+                        "signature_id": sid,
+                        "signing_key_id": skid,
+                        "short_hash": (f"{psha[:4]}…{psha[-4:]}" if psha else None),
+                        "access_key_masked": ak_masked,
+                        "shared_to_portal": bool(shared),
+                        "shared_at": sh_at.isoformat() if sh_at else None,
+                        "created_at": cat.isoformat() if cat else None,
+                        "decision_returned": bool(has_inv_dec or rst == "INVESTIGATOR_SUBMITTED"),
+                    }
+                )
+    return {"count": len(items), "bank_scope": bank_scope or "ALL", "reports": items}
+
+
+@ops_router.post("/reports/{report_id}/reveal-key")
+def reveal_ops_report_key(
+    report_id: str,
+    req: OpsRevealKeyRequest,
+    authorization: Optional[str] = Header(None),
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    """Requires Bank Admin password re-entry; decrypts AES-256-GCM key copy for 15s display."""
+    from adsl_core.errors import AuthorizationError
+    from security_v2.access_key_crypto import decrypt_access_key_for_admin
+    from security_v2.auth_routes import verify_admin_password, verify_bearer_token
+
+    if x_adsl_role is not None:
+        assert_role_allowed(("bank-admin",), role=x_adsl_role, actor=x_adsl_actor, action="REVEAL_REPORT_KEY", resource_type="REPORT", resource_id=report_id)
+
+    sess = verify_bearer_token(authorization)
+    sess_user = sess.get("sub") if sess else None
+    eff_actor = x_adsl_actor or (sess.get("actor") if sess else get_current_actor("BANK_ADMIN"))
+    eff_role = x_adsl_role or (sess.get("role") if sess else get_current_role("bank-admin"))
+
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                "SELECT case_id, bank_scope, access_key_encrypted, access_key_masked FROM reports WHERE report_id = %s",
+                (report_id,),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise NotFoundError(f"Report {report_id} not found")
+    cid, bank_scope, ak_enc, ak_masked = row
+
+    if not verify_admin_password(req.password, username=sess_user):
+        with get_conn("CENTRAL") as c_conn:
+            append_audit_log_with_conn(
+                c_conn,
+                actor=eff_actor,
+                actor_role=eff_role,
+                action="REPORT_KEY_REVEAL_DENIED",
+                resource_type="REPORT",
+                resource_id=report_id,
+                bank_scope=bank_scope or "CONSORTIUM",
+                payload={"case_id": cid, "reason": "invalid_password"},
+            )
+            c_conn.commit()
+        raise AuthorizationError("Incorrect Bank Admin password — key reveal denied.")
+
+    if not ak_enc:
+        raise NotFoundError(f"No encrypted access key stored for report {report_id}")
+
+    plain_key = decrypt_access_key_for_admin(ak_enc, report_id=report_id)
+    with get_conn("CENTRAL") as c_conn:
+        append_audit_log_with_conn(
+            c_conn,
+            actor=eff_actor,
+            actor_role=eff_role,
+            action="REPORT_KEY_REVEALED",
+            resource_type="REPORT",
+            resource_id=report_id,
+            bank_scope=bank_scope or "CONSORTIUM",
+            payload={"case_id": cid, "access_key_masked": ak_masked, "ttl_seconds": 15},
+        )
+        c_conn.commit()
+
+    return {
+        "report_id": report_id,
+        "case_id": cid,
+        "access_key": plain_key,
+        "access_key_masked": ak_masked,
+        "ttl_seconds": 15,
     }
 
 
@@ -1069,19 +1233,23 @@ def verify_and_view_ops_report(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    """Allows Bank Admin to unlock & preview a generated signed dossier using its SHA-256 verification hashcode before/after sharing."""
+    """Allows Bank Admin to unlock & preview a generated signed dossier using its random access key."""
+    from adsl_core.errors import AuthorizationError
+    from security_v2.access_key_crypto import normalize_access_key, verify_access_key
     from security_v2.dossier_builder import render_dossier_html, unseal_report_payload
     from security_v2.ed25519_signer import verify_report
 
     if x_adsl_role is not None:
         assert_role_allowed(("bank-admin",), role=x_adsl_role, actor=x_adsl_actor, action="VIEW_OPS_REPORT", resource_type="REPORT", resource_id=report_id)
 
+    cand_key = req.access_key or req.hashcode or ""
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT report_id, case_id, bank_scope, status, payload, signature_id,
-                       signing_key_id, payload_sha256, shared_to_portal, shared_at
+                       signing_key_id, payload_sha256, shared_to_portal, shared_at,
+                       access_key_hash, access_key_masked
                 FROM reports WHERE report_id = %s
                 """,
                 (report_id,),
@@ -1089,12 +1257,13 @@ def verify_and_view_ops_report(
             row = cur.fetchone()
     if not row:
         raise NotFoundError(f"Report {report_id} not found")
-    rid, cid, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at = row
+    rid, cid, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at, ak_hash, ak_masked = row
+    if ak_hash and not verify_access_key(ak_hash, cand_key):
+        raise AuthorizationError("Invalid report access key — cannot open signed dossier.")
     try:
-        envelope = unseal_report_payload(stored_payload, req.hashcode, expected_sha256=psha)
+        envelope = unseal_report_payload(stored_payload, normalize_access_key(cand_key) if ak_hash else cand_key)
     except ValueError as exc:
-        from adsl_core.errors import AuthorizationError
-        raise AuthorizationError("Invalid verification hashcode — cannot open signed dossier.") from exc
+        raise AuthorizationError("Invalid report access key — cannot open signed dossier.") from exc
 
     inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
     sig_ver = verify_report(report_id=rid, case_id=cid, report_payload=inner_payload)
@@ -1113,6 +1282,7 @@ def verify_and_view_ops_report(
         "signature_id": sid,
         "signing_key_id": skid,
         "short_hash": short_hash,
+        "access_key_masked": ak_masked,
         "shared_to_portal": bool(shared),
         "shared_at": sh_at.isoformat() if sh_at else None,
         "signature_verification": sig_ver,
@@ -1150,29 +1320,29 @@ def share_report_to_portal(
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
-                "SELECT case_id, bank_scope, signature_id, payload_sha256, status FROM reports WHERE report_id = %s",
+                "SELECT case_id, bank_scope, signature_id, payload_sha256, status, access_key_masked FROM reports WHERE report_id = %s",
                 (report_id,),
             )
             r = cur.fetchone()
             if not r:
                 raise NotFoundError(f"Report {report_id} not found")
-            case_id, bank_scope, sig_id, psha, _status = r
+            case_id, bank_scope, sig_id, psha, _status, ak_masked = r
             if not sig_id:
                 raise ValidationError(f"Report {report_id} must be Ed25519-signed before sharing to the portal")
 
             cur.execute(
                 """
                 UPDATE reports
-                SET status = 'SHARED',
+                SET status = CASE WHEN status = 'INVESTIGATOR_SUBMITTED' THEN 'INVESTIGATOR_SUBMITTED' ELSE 'SHARED' END,
                     shared_to_portal = TRUE,
                     shared_at = CURRENT_TIMESTAMP,
                     shared_by = %s
                 WHERE report_id = %s
-                RETURNING shared_at
+                RETURNING shared_at, status
                 """,
                 (eff_actor, report_id),
             )
-            shared_at = cur.fetchone()[0]
+            shared_at, out_status = cur.fetchone()
             append_audit_log_with_conn(
                 c_conn,
                 actor=eff_actor,
@@ -1188,11 +1358,11 @@ def share_report_to_portal(
     return {
         "report_id": report_id,
         "case_id": case_id,
-        "status": "SHARED",
+        "status": out_status,
         "shared_to_portal": True,
         "shared_by": eff_actor,
         "shared_at": shared_at.isoformat() if hasattr(shared_at, "isoformat") else str(shared_at),
         "signature_id": sig_id,
-        "verification_hashcode": psha,
+        "access_key_masked": ak_masked,
         "short_hash": f"{psha[:4]}…{psha[-4:]}" if psha else "",
     }

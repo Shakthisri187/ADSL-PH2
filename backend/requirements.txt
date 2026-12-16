@@ -25,3 +25,4 @@ evidently==0.7.23
 faiss-cpu==1.16.1
 matplotlib==3.10.1
 nbformat==5.10.4
+argon2-cffi==25.1.0

@@ -151,19 +151,30 @@ def test_evidence_portal_dossier_requests_and_rbac():
         assert client.get("/api/portal/cases", headers=ba_hdr).status_code == 403
         assert client.get("/api/portal/cases", headers={"X-ADSL-Role": "operator"}).status_code == 403
 
-        # Generate + Sign + Seal report -> returns verification_hashcode to bank-admin -> Share to Evidence Portal
+        # Generate + Sign + Seal report -> reveal random access key via admin password -> Share to Evidence Portal
+        import re
         gen = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "P11 portal share"}, headers=ba_hdr)
         assert gen.status_code == 200
         rep = gen.json()
         report_ids.append(rep["report_id"])
         sig_ids.append(rep["signature"]["signature_id"])
-        hashcode = rep["verification_hashcode"]
-        assert len(hashcode) == 64
+        assert "access_key" not in rep
+        assert re.match(r"^••••-••••-••••-[A-Z2-9]{4}$", rep["access_key_masked"])
+
+        rev = client.post(
+            f"/api/ops/reports/{rep['report_id']}/reveal-key",
+            json={"password": os.environ.get("ADSL_AUTH_BANK_ADMIN_PASS", "adsl-bank-2026")},
+            headers=ba_hdr,
+        )
+        assert rev.status_code == 200
+        access_key = rev.json()["access_key"]
+        assert re.match(r"^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$", access_key)
+        assert access_key != rep["signature"]["payload_sha256"]
 
         sh = client.post(f"/api/ops/reports/{rep['report_id']}/share", json={"portal_notes": "Shared to Evidence Portal"}, headers=ba_hdr)
         assert sh.status_code == 200
         assert sh.json()["shared_to_portal"] is True
-        assert sh.json()["verification_hashcode"] == hashcode
+        assert "access_key" not in sh.json()
 
         # Investigator lists shared portal cases
         lst = client.get("/api/portal/cases?shared_only=true", headers=inv_hdr)
@@ -173,7 +184,7 @@ def test_evidence_portal_dossier_requests_and_rbac():
         assert body["kpis"]["verified_signatures"] >= 1
         assert any(c["case_id"] == cid for c in body["cases"])
 
-        # Investigator reads dossier -> report MUST be LOCKED & unverified (no plaintext payload or hashcode leaked)
+        # Investigator reads dossier -> report MUST be LOCKED & unverified (no plaintext payload or access key leaked)
         dos = client.get(f"/api/portal/cases/{cid}/dossier", headers=inv_hdr)
         assert dos.status_code == 200
         djson = dos.json()
@@ -182,27 +193,28 @@ def test_evidence_portal_dossier_requests_and_rbac():
         rep_meta = djson["reports"][0]
         assert rep_meta["locked"] is True
         assert rep_meta["unlocked"] is False
+        assert rep_meta["access_key_masked"] == rep["access_key_masked"]
         assert rep_meta["signature_verification"] is None
         assert "report_payload" not in rep_meta
         assert "payload_sha256" not in rep_meta
         assert any(ev["transaction_id"] == tx_id for ev in djson["timeline"])
 
-        # Wrong hashcode or missing key is rejected with 403 everywhere
+        # Wrong access key or missing key is rejected with 403 everywhere
         assert client.post(
             f"/api/portal/reports/{rep['report_id']}/verify-unlock",
-            json={"hashcode": "0" * 64},
+            json={"access_key": "AAAA-BBBB-CCCC-DDDD"},
             headers=inv_hdr,
         ).status_code == 403
         assert client.get(f"/api/portal/reports/{rep['report_id']}/pdf", headers=inv_hdr).status_code == 403
         assert client.get(
             f"/api/portal/reports/{rep['report_id']}/pdf",
-            headers={**inv_hdr, "X-Report-Hashcode": "badhash"},
+            headers={**inv_hdr, "X-Report-Access-Key": "BAD-KEY"},
         ).status_code == 403
 
-        # Investigator manually enters verification hashcode -> decrypts + verifies Ed25519 + returns editorial HTML & PDF
+        # Investigator manually enters random access key -> decrypts + verifies Ed25519 + returns editorial HTML & PDF
         unl = client.post(
             f"/api/portal/reports/{rep['report_id']}/verify-unlock",
-            json={"hashcode": hashcode},
+            json={"access_key": access_key},
             headers=inv_hdr,
         )
         assert unl.status_code == 200
@@ -218,45 +230,58 @@ def test_evidence_portal_dossier_requests_and_rbac():
 
         pdf_res = client.get(
             f"/api/portal/reports/{rep['report_id']}/pdf",
-            headers={**inv_hdr, "X-Report-Hashcode": hashcode},
+            headers={**inv_hdr, "X-Report-Access-Key": access_key},
         )
         assert pdf_res.status_code == 200
         assert pdf_res.content.startswith(b"%PDF-")
 
-        # Investigator submits editable decision back to Ops Admin; Ops views it using the SAME key
+        # Investigator fills, modifies comments, and resends decision back to Ops Admin using the SAME random access key
         assert client.post(
             f"/api/portal/reports/{rep['report_id']}/submit-decision",
-            json={"hashcode": "0" * 64, "choice": "CONFIRMED_MULE", "reason": "bad key"},
+            json={"access_key": "AAAA-BBBB-CCCC-DDDD", "choice": "CONFIRMED_MULE", "reason": "bad key"},
             headers=inv_hdr,
         ).status_code == 403
-        sub = client.post(
+        sub1 = client.post(
             f"/api/portal/reports/{rep['report_id']}/submit-decision",
             json={
-                "hashcode": hashcode,
-                "choice": "CONFIRMED_MULE",
-                "reason": "Cross-bank rapid forwarding confirmed via portal trace.",
+                "access_key": access_key,
+                "choice": "NEEDS_MORE_EVIDENCE",
+                "reason": "Initial note awaiting branch KYC.",
                 "reviewed_by": "INVESTIGATOR_01",
                 "signature_ref": "INV-SIG-01",
             },
             headers=inv_hdr,
         )
-        assert sub.status_code == 200
-        sjson = sub.json()
+        assert sub1.status_code == 200 and sub1.json()["investigator_decision"]["edit_count"] == 1
+
+        sub2 = client.post(
+            f"/api/portal/reports/{rep['report_id']}/submit-decision",
+            json={
+                "access_key": access_key,
+                "choice": "CONFIRMED_MULE",
+                "reason": "Updated comments: cross-bank rapid forwarding confirmed.",
+                "reviewed_by": "INVESTIGATOR_01",
+                "signature_ref": "INV-SIG-01",
+            },
+            headers=inv_hdr,
+        )
+        assert sub2.status_code == 200
+        sjson = sub2.json()
         assert sjson["decision_submitted"] is True
         assert sjson["status"] == "INVESTIGATOR_SUBMITTED"
-        assert "Cross-bank rapid forwarding confirmed via portal trace." in sjson["html_dossier"]
-        assert "INV-SIG-01" in sjson["html_dossier"]
+        assert sjson["investigator_decision"]["edit_count"] == 2
+        assert "Updated comments: cross-bank rapid forwarding confirmed." in sjson["html_dossier"]
 
         ops_back = client.post(
             f"/api/ops/reports/{rep['report_id']}/verify-view",
-            json={"hashcode": hashcode},
+            json={"access_key": access_key},
             headers=ba_hdr,
         )
         assert ops_back.status_code == 200
         ob = ops_back.json()
         assert ob["investigator_decision"]["choice"] == "CONFIRMED_MULE"
-        assert ob["investigator_decision"]["reviewed_by"] == "INVESTIGATOR_01"
-        assert "Cross-bank rapid forwarding confirmed via portal trace." in ob["html_dossier"]
+        assert ob["investigator_decision"]["edit_count"] == 2
+        assert "Updated comments: cross-bank rapid forwarding confirmed." in ob["html_dossier"]
 
         # Investigator asks bank-admin for more evidence -> bank-admin fulfills -> signed bundle verified in dossier
         ask = client.post(

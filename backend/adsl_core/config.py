@@ -27,6 +27,7 @@ class ADSLSettings(BaseModel):
     iob_database_url: str = Field(default="")
 
     token_secret: str = Field(default="")
+    report_master_key: str = Field(default="")
     llm_provider: str = Field(default="gemini")
     gemini_api_key: str = Field(default="")
     gemini_model: str = Field(default="gemini-2.5-flash")
@@ -72,6 +73,7 @@ def get_settings() -> ADSLSettings:
         axis_database_url=os.environ.get("AXIS_DATABASE_URL", ""),
         iob_database_url=os.environ.get("IOB_DATABASE_URL", ""),
         token_secret=os.environ.get("ADSL_TOKEN_SECRET", ""),
+        report_master_key=os.environ.get("ADSL_REPORT_MASTER_KEY", ""),
         llm_provider=os.environ.get("ADSL_LLM_PROVIDER", "gemini"),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),

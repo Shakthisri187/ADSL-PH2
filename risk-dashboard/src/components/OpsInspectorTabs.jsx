@@ -52,11 +52,15 @@ export function OpsInspectorTabs({
   const [chatQuestion, setChatQuestion] = useState('Why was this account flagged and are there similar historical cases?');
   const [chatHistory, setChatHistory] = useState([]);
 
-  // Report state (Bank Admin key preview + Share)
+  // Report state (generated-reports list, masked keys + 15s password-gated Reveal, & view preview)
   const [generatedReport, setGeneratedReport] = useState(null);
-  const [issuedHashcode, setIssuedHashcode] = useState(null);
+  const [bankReports, setBankReports] = useState([]);
   const [viewKeys, setViewKeys] = useState({});
   const [viewedReport, setViewedReport] = useState(null);
+  const [revealPromptId, setRevealPromptId] = useState(null);
+  const [revealPassword, setRevealPassword] = useState('');
+  const [revealedKeys, setRevealedKeys] = useState({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const previewIframeRef = useRef(null);
 
   // Incoming Evidence Requests state (Bank Admin response workflow)
@@ -93,14 +97,47 @@ export function OpsInspectorTabs({
     }
   };
 
+  const loadBankReports = async () => {
+    try {
+      const r = await opsApi.listReports(role, bankScope || '');
+      setBankReports(r.reports || []);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'review') {
       loadQueue();
     }
     if (activeTab === 'report') {
       loadEvRequests();
+      loadBankReports();
     }
   }, [activeTab, role, bankScope]);
+
+  // 15-second auto-expiry countdown ticker for revealed report access keys
+  useEffect(() => {
+    const activeIds = Object.keys(revealedKeys);
+    if (activeIds.length === 0) return undefined;
+    const t = setInterval(() => {
+      const ts = Date.now();
+      setNowMs(ts);
+      setRevealedKeys((prev) => {
+        let changed = false;
+        const next = {};
+        for (const [rid, entry] of Object.entries(prev)) {
+          if (entry && entry.expiresAt > ts) {
+            next[rid] = entry;
+          } else {
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 500);
+    return () => clearInterval(t);
+  }, [revealedKeys]);
 
   // Keep Review case dropdown synced with active selected case from CASES tab
   useEffect(() => {
@@ -220,12 +257,33 @@ export function OpsInspectorTabs({
         bank: effectiveBank,
       });
       setGeneratedReport(out);
-      if (out.verification_hashcode) {
-        setIssuedHashcode({ report_id: out.report_id, hashcode: out.verification_hashcode });
-        setViewKeys((prev) => ({ ...prev, [out.report_id]: out.verification_hashcode }));
-      }
-      setActionMsg(`Generated, signed & sealed ${out.report_id}. Enter key below to view before sharing.`);
+      setActionMsg(
+        `Generated, signed & sealed ${out.report_id} (${out.access_key_masked || 'MASKED'}). Click Reveal + confirm password to view the access key for 15s.`
+      );
+      await loadBankReports();
       onRefreshAll?.();
+    } catch (err) {
+      setActionErr(extractError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmRevealKey = async (e, repId) => {
+    e.preventDefault();
+    if (!revealPassword) return;
+    setBusy(true);
+    setActionErr(null);
+    try {
+      const res = await opsApi.revealReportKey(role, repId, revealPassword);
+      const ttlMs = (Number(res.ttl_seconds || 15)) * 1000;
+      setNowMs(Date.now());
+      setRevealedKeys((prev) => ({
+        ...prev,
+        [repId]: { key: res.access_key, expiresAt: Date.now() + ttlMs },
+      }));
+      setRevealPassword('');
+      setRevealPromptId(null);
     } catch (err) {
       setActionErr(extractError(err));
     } finally {
@@ -236,7 +294,7 @@ export function OpsInspectorTabs({
   const handleVerifyAndViewReport = async (repId) => {
     const key = String(viewKeys[repId] || '').replace(/\s+/g, '');
     if (!key) {
-      setActionErr(`Enter the SHA-256 verification hashcode for ${repId} to preview.`);
+      setActionErr(`Enter the report access key for ${repId} to preview.`);
       return;
     }
     setBusy(true);
@@ -244,7 +302,7 @@ export function OpsInspectorTabs({
     try {
       const res = await opsApi.verifyAndViewReport(role, repId, key);
       setViewedReport(res);
-      setActionMsg(`Key verified for ${repId}. Signed dossier opened below.`);
+      setActionMsg(`Access key verified for ${repId}. Signed dossier opened below.`);
     } catch (err) {
       setActionErr(extractError(err));
     } finally {
@@ -259,10 +317,8 @@ export function OpsInspectorTabs({
     try {
       const res = await opsApi.shareReportToPortal(role, repId, 'Shared from ADSL Ops Console');
       setGeneratedReport((prev) => (prev && prev.report_id === repId ? { ...prev, status: res.status, shared_to_portal: true } : prev));
-      if (res.verification_hashcode) {
-        setIssuedHashcode({ report_id: repId, hashcode: res.verification_hashcode });
-      }
-      setActionMsg(`Shared sealed ${repId} to Evidence Portal. Convey the verification hashcode to the Investigator.`);
+      setActionMsg(`Shared sealed ${repId} to Evidence Portal (${res.access_key_masked || ''}). Reveal & convey the access key to the Investigator.`);
+      await loadBankReports();
       onRefreshAll?.();
     } catch (err) {
       setActionErr(extractError(err));
@@ -302,10 +358,17 @@ export function OpsInspectorTabs({
   const activeHolds = (caseDetail?.lien_holds || []).filter((h) =>
     ['HELD', 'HELD_WATCH', 'HELD_SHADOW'].includes(h.status)
   );
-  const allReports = [
+  const seenRepIds = new Set();
+  const allReports = [];
+  for (const r of [
     ...(generatedReport ? [generatedReport] : []),
-    ...((caseDetail?.reports || []).filter((r) => r.report_id !== generatedReport?.report_id && !String(r.report_id || '').startsWith('DRFT_'))),
-  ];
+    ...(caseDetail?.reports || []),
+    ...bankReports,
+  ]) {
+    if (!r?.report_id || String(r.report_id).startsWith('DRFT_') || seenRepIds.has(r.report_id)) continue;
+    seenRepIds.add(r.report_id);
+    allReports.push(r);
+  }
 
   const filteredCasesList = casesList.filter((c) => {
     const q = caseSearch.trim().toLowerCase();
@@ -763,11 +826,11 @@ export function OpsInspectorTabs({
           </>
         )}
 
-        {/* TAB 4: REPORT (Generate + Key Verification Preview + Share + Evidence Requests) */}
+        {/* TAB 4: REPORT (Generate + Generated Reports List w/ Masked Keys & 15s Password Reveal + Preview + Share) */}
         {activeTab === 'report' && (
           <>
             <div className="d2-box">
-              <div className="soc-section-label" style={{ marginBottom: 0 }}>Sealed Forensic Dossier (Ed25519 + Hashcode Lock)</div>
+              <div className="soc-section-label" style={{ marginBottom: 0 }}>Sealed Forensic Dossier (Ed25519 + Random Access Key)</div>
               <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-secondary)' }}>
                 Selected Case: {effectiveCaseId || '(Select a case under Cases tab)'}
               </div>
@@ -775,38 +838,9 @@ export function OpsInspectorTabs({
                 Generate, Sign &amp; Seal Report
               </button>
               <div style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>
-                Enter the generated SHA-256 hashcode below to verify &amp; view the report before sharing it to the Evidence Portal.
+                Each report receives a cryptographically random 16-character access key (stored masked). Password re-entry reveals it for 15 seconds.
               </div>
             </div>
-
-            {issuedHashcode && (
-              <div className="d2-box" style={{ borderColor: 'var(--soc-amber-border)' }}>
-                <div className="d2-kv-row">
-                  <span className="soc-section-label" style={{ marginBottom: 0, color: 'var(--soc-amber)' }}>
-                    Verification Hashcode ({issuedHashcode.report_id})
-                  </span>
-                  <div style={{ display: 'flex', gap: 5 }}>
-                    <button
-                      type="button"
-                      className="soc-btn"
-                      onClick={() => setViewKeys((p) => ({ ...p, [issuedHashcode.report_id]: issuedHashcode.hashcode }))}
-                    >
-                      Use to View
-                    </button>
-                    <button
-                      type="button"
-                      className="soc-btn soc-btn--amber"
-                      onClick={() => navigator.clipboard?.writeText(issuedHashcode.hashcode)}
-                    >
-                      Copy Key
-                    </button>
-                  </div>
-                </div>
-                <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text)', wordBreak: 'break-all', background: 'var(--soc-bg)', padding: '6px 8px', borderRadius: 'var(--soc-radius-sm)' }}>
-                  {issuedHashcode.hashcode}
-                </div>
-              </div>
-            )}
 
             {viewedReport && viewedReport.html_dossier && (
               <div className="d2-box" style={{ borderColor: 'var(--soc-green-border)' }}>
@@ -862,29 +896,132 @@ export function OpsInspectorTabs({
               </div>
             )}
 
+            <div className="d2-kv-row" style={{ padding: '0 2px' }}>
+              <span className="soc-section-label" style={{ marginBottom: 0 }}>
+                Generated Reports ({allReports.length})
+              </span>
+              <button type="button" className="soc-btn" onClick={loadBankReports}>
+                Refresh List
+              </button>
+            </div>
+
             {allReports.length === 0 ? (
-              <EmptyState title="No reports generated for this case" detail="Select a case and click Generate, Sign & Seal above." />
+              <EmptyState title="No reports generated yet" detail="Select a case and click Generate, Sign & Seal above." />
             ) : (
               allReports.map((rep) => {
                 const sigId = rep.signature?.signature_id || rep.signature_id;
-                const shortH = rep.short_hash || (rep.payload_sha256 ? `${rep.payload_sha256.slice(0, 4)}…${rep.payload_sha256.slice(-4)}` : 'LOCKED');
+                const revEntry = revealedKeys[rep.report_id];
+                const secsLeft = revEntry ? Math.max(0, Math.ceil((revEntry.expiresAt - nowMs) / 1000)) : 0;
+                const isRevealed = Boolean(revEntry && secsLeft > 0);
+                const maskedDisplay = rep.access_key_masked || '••••-••••-••••-LOCK';
+                const isCurrentCase = rep.case_id && effectiveCaseId && rep.case_id === effectiveCaseId;
                 return (
-                  <div key={rep.report_id} className="d2-box">
+                  <div
+                    key={rep.report_id}
+                    className="d2-box"
+                    style={isCurrentCase ? { borderColor: 'var(--soc-green-border)' } : undefined}
+                  >
                     <div className="d2-kv-row">
-                      <span className="soc-mono" style={{ fontWeight: 600 }}>{rep.report_id}</span>
+                      <span className="soc-mono" style={{ fontWeight: 600 }}>
+                        {rep.report_id} {rep.case_id ? `(${rep.case_id})` : ''}
+                      </span>
                       <ActionChip
                         action={rep.decision_returned || rep.status === 'INVESTIGATOR_SUBMITTED' || rep.shared_to_portal || rep.status === 'SHARED' ? 'SETTLED' : 'WATCH'}
                         label={rep.decision_returned || rep.status === 'INVESTIGATOR_SUBMITTED' ? 'DECISION RETURNED' : rep.status}
                       />
                     </div>
                     <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)', wordBreak: 'break-all' }}>
-                      sig={sigId || 'UNSIGNED'} &middot; hash={shortH}
+                      sig={sigId || 'UNSIGNED'} &middot; integrity={rep.short_hash || 'N/A'}
                     </div>
+
+                    {/* Access Key Row: Masked by default (••••-••••-••••-XXXX), 15s Reveal with Admin Password */}
+                    <div
+                      style={{
+                        padding: '6px 8px',
+                        background: 'var(--soc-bg)',
+                        border: `1px solid ${isRevealed ? 'var(--soc-amber-border)' : 'var(--soc-border)'}`,
+                        borderRadius: 'var(--soc-radius-sm)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div className="d2-kv-row soc-mono" style={{ fontSize: 11.5 }}>
+                        <span>
+                          Key:{' '}
+                          <strong style={{ color: isRevealed ? 'var(--soc-amber)' : 'var(--soc-text)' }}>
+                            {isRevealed ? revEntry.key : maskedDisplay}
+                          </strong>
+                        </span>
+                        <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                          {isRevealed ? (
+                            <>
+                              <span style={{ fontSize: 10.5, color: 'var(--soc-amber)' }}>{secsLeft}s</span>
+                              <button
+                                type="button"
+                                className="soc-btn"
+                                onClick={() => setViewKeys((p) => ({ ...p, [rep.report_id]: revEntry.key }))}
+                              >
+                                Use
+                              </button>
+                              <button
+                                type="button"
+                                className="soc-btn soc-btn--amber"
+                                onClick={() => navigator.clipboard?.writeText(revEntry.key)}
+                              >
+                                Copy
+                              </button>
+                              <button
+                                type="button"
+                                className="soc-btn"
+                                onClick={() =>
+                                  setRevealedKeys((prev) => {
+                                    const n = { ...prev };
+                                    delete n[rep.report_id];
+                                    return n;
+                                  })
+                                }
+                              >
+                                Hide
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="soc-btn soc-btn--amber"
+                              onClick={() => {
+                                setRevealPromptId(revealPromptId === rep.report_id ? null : rep.report_id);
+                                setRevealPassword('');
+                              }}
+                            >
+                              Reveal
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {revealPromptId === rep.report_id && !isRevealed && (
+                        <form onSubmit={(e) => handleConfirmRevealKey(e, rep.report_id)} style={{ display: 'flex', gap: 6 }}>
+                          <input
+                            type="password"
+                            className="soc-input soc-input--mono"
+                            placeholder="Re-enter Bank Admin password..."
+                            value={revealPassword}
+                            onChange={(e) => setRevealPassword(e.target.value)}
+                            required
+                          />
+                          <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !revealPassword}>
+                            Confirm (15s)
+                          </button>
+                        </form>
+                      )}
+                    </div>
+
                     <div style={{ display: 'flex', gap: 6 }}>
                       <input
                         type="text"
                         className="soc-input soc-input--mono"
-                        placeholder="Paste hashcode key to view..."
+                        placeholder="Enter access key (XXXX-XXXX-XXXX-XXXX) to view..."
                         value={viewKeys[rep.report_id] || ''}
                         onChange={(e) => setViewKeys((p) => ({ ...p, [rep.report_id]: e.target.value }))}
                       />
@@ -903,7 +1040,9 @@ export function OpsInspectorTabs({
                       disabled={busy || !sigId}
                       onClick={() => handleShareToPortal(rep.report_id)}
                     >
-                      {rep.shared_to_portal || rep.status === 'SHARED' ? 'Re-Share to Portal & Get Key' : 'Share to Evidence Portal'}
+                      {rep.shared_to_portal || rep.status === 'SHARED' || rep.status === 'INVESTIGATOR_SUBMITTED'
+                        ? 'Re-Share to Evidence Portal'
+                        : 'Share to Evidence Portal'}
                     </button>
                   </div>
                 );

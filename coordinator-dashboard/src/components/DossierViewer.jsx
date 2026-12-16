@@ -22,6 +22,7 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
   const [decReason, setDecReason] = useState('');
   const [decReviewedBy, setDecReviewedBy] = useState('INVESTIGATOR_01');
   const [decSigRef, setDecSigRef] = useState('INVESTIGATOR_01');
+  const [editingDecision, setEditingDecision] = useState(true);
 
   const reports = dossier?.reports || [];
 
@@ -46,8 +47,10 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
       setDecReason(existing.reason || '');
       if (existing.reviewed_by) setDecReviewedBy(existing.reviewed_by);
       if (existing.signature_ref) setDecSigRef(existing.signature_ref);
+      setEditingDecision(false);
     } else {
       setDecReason('');
+      setEditingDecision(true);
     }
   }, [unlocked?.report_id, unlocked?.investigator_decision]);
 
@@ -83,7 +86,7 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
     setActionMsg(null);
     try {
       const res = await portalApi.submitDecision(role, primaryReport.report_id, {
-        hashcode: unlocked.hashcode,
+        access_key: unlocked.hashcode,
         choice: decChoice,
         reason: decReason.trim(),
         reviewed_by: decReviewedBy.trim() || 'INVESTIGATOR_01',
@@ -97,8 +100,9 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
           hashcode: unlocked.hashcode,
         },
       }));
+      setEditingDecision(false);
       setActionMsg(
-        `Decision submitted & re-sealed on ${primaryReport.report_id}. Ops Bank Admin can now view your updated dossier using the same key.`
+        `Decision submitted & re-sealed on ${primaryReport.report_id} (edit #${res.investigator_decision?.edit_count || 1}). Ops Admin can view it using the same access key.`
       );
       onRefresh?.();
     } catch (err) {
@@ -229,22 +233,22 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
             >
               <div className="d3-kv-row">
                 <span className="soc-section-label" style={{ marginBottom: 0, color: 'var(--soc-amber)' }}>
-                  Enter Key to Verify &amp; View Report
+                  Enter Report Access Key to View Report
                 </span>
                 <span className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>
-                  {primaryReport.report_id} &middot; {primaryReport.shared_to_portal ? `Shared by ${primaryReport.shared_by || 'Bank Admin'}` : primaryReport.status}
+                  {primaryReport.report_id} {primaryReport.access_key_masked ? `· Key ${primaryReport.access_key_masked}` : ''}
                 </span>
               </div>
 
               <div style={{ fontSize: 12.5, color: 'var(--soc-text-secondary)', lineHeight: 1.5 }}>
-                Enter the 64-character SHA-256 verification hashcode conveyed by Bank Admin to decrypt, verify Ed25519 authenticity, and view or submit the investigation decision.
+                Enter the 16-character access key (e.g. <span className="soc-mono">K7F2-9QXD-31LM-V8TA</span>) conveyed by the Bank Admin to decrypt, verify Ed25519 authenticity, and view or edit the investigation decision.
               </div>
 
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   type="text"
                   className="soc-input soc-input--mono"
-                  placeholder="Paste verification hashcode key..."
+                  placeholder="Enter access key (XXXX-XXXX-XXXX-XXXX)..."
                   value={hashInput}
                   onChange={(e) => setHashInput(e.target.value)}
                   required
@@ -315,67 +319,103 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
               <EmptyState title="Report decrypted" detail="No HTML layout present on this legacy report; download PDF above." />
             )}
 
-            {/* Editable Investigator Decision Box submitted back to Ops Admin under the same key */}
+            {/* Editable Investigator Decision Box: edit comments & resend back to Ops Admin under the same key */}
             <form
               className="d3-box"
               onSubmit={handleSubmitDecision}
               style={{ borderColor: unlocked.investigator_decision ? 'var(--soc-green-border)' : 'var(--soc-amber-border)' }}
             >
-              <div className="d3-kv-row">
+              <div className="d3-kv-row" style={{ flexWrap: 'wrap', gap: 6 }}>
                 <span className="soc-section-label" style={{ marginBottom: 0 }}>
-                  Investigator Decision Box (Submit Back to Ops Admin)
+                  Investigator Decision Box
                 </span>
-                {unlocked.investigator_decision && (
-                  <ActionChip action="SETTLED" label="SUBMITTED TO OPS" />
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {unlocked.investigator_decision && (
+                    <ActionChip
+                      action="SETTLED"
+                      label={`SENT TO OPS (v${unlocked.investigator_decision.edit_count || 1})`}
+                    />
+                  )}
+                  {unlocked.investigator_decision && !editingDecision && (
+                    <button
+                      type="button"
+                      className="soc-btn soc-btn--amber"
+                      onClick={() => setEditingDecision(true)}
+                    >
+                      Modify Comments &amp; Decision
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                {DECISION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`soc-btn ${decChoice === opt.id ? `soc-btn--${opt.tone}` : ''}`}
-                    onClick={() => setDecChoice(opt.id)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              {!editingDecision && unlocked.investigator_decision ? (
+                <div style={{ padding: '8px 10px', background: 'var(--soc-bg)', border: '1px solid var(--soc-border)', borderRadius: 'var(--soc-radius-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="d2-kv-row soc-mono" style={{ fontSize: 11 }}>
+                    <span style={{ color: 'var(--soc-green)', fontWeight: 700 }}>{unlocked.investigator_decision.choice}</span>
+                    <span style={{ color: 'var(--soc-text-muted)' }}>{unlocked.investigator_decision.reviewed_at}</span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--soc-text)' }}>{unlocked.investigator_decision.reason}</div>
+                  <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)' }}>
+                    Reviewed by: {unlocked.investigator_decision.reviewed_by} &middot; Sig: {unlocked.investigator_decision.signature_ref}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                    {DECISION_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`soc-btn ${decChoice === opt.id ? `soc-btn--${opt.tone}` : ''}`}
+                        onClick={() => setDecChoice(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
 
-              <textarea
-                rows={2}
-                className="soc-input"
-                placeholder="Enter investigation decision reason and supporting findings..."
-                value={decReason}
-                onChange={(e) => setDecReason(e.target.value)}
-                required
-              />
+                  <textarea
+                    rows={3}
+                    className="soc-input"
+                    placeholder="Edit or enter investigation decision comments and supporting findings..."
+                    value={decReason}
+                    onChange={(e) => setDecReason(e.target.value)}
+                    required
+                  />
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <input
-                  type="text"
-                  className="soc-input soc-input--mono"
-                  placeholder="Reviewed by (e.g. INVESTIGATOR_01)"
-                  value={decReviewedBy}
-                  onChange={(e) => setDecReviewedBy(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="soc-input soc-input--mono"
-                  placeholder="Signature / Ref"
-                  value={decSigRef}
-                  onChange={(e) => setDecSigRef(e.target.value)}
-                />
-              </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <input
+                      type="text"
+                      className="soc-input soc-input--mono"
+                      placeholder="Reviewed by (e.g. INVESTIGATOR_01)"
+                      value={decReviewedBy}
+                      onChange={(e) => setDecReviewedBy(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      className="soc-input soc-input--mono"
+                      placeholder="Signature / Ref"
+                      value={decSigRef}
+                      onChange={(e) => setDecSigRef(e.target.value)}
+                    />
+                  </div>
 
-              <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !decReason.trim()}>
-                {busy
-                  ? 'Sealing & Submitting...'
-                  : unlocked.investigator_decision
-                    ? 'Update & Re-Submit Decision to Ops Admin'
-                    : 'Submit Investigator Decision to Ops Admin'}
-              </button>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="submit" className="soc-btn soc-btn--green" style={{ flex: 1 }} disabled={busy || !decReason.trim()}>
+                      {busy
+                        ? 'Sealing & Sending...'
+                        : unlocked.investigator_decision
+                          ? 'Resend Updated Decision to Ops Admin'
+                          : 'Submit Investigator Decision to Ops Admin'}
+                    </button>
+                    {unlocked.investigator_decision && (
+                      <button type="button" className="soc-btn" onClick={() => setEditingDecision(false)}>
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </form>
           </div>
         )}

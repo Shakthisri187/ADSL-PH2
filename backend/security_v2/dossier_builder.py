@@ -31,15 +31,16 @@ BANK_COLORS = {
 }
 
 
-def _derive_fernet_key(verification_hashcode: str) -> bytes:
-    norm = (verification_hashcode or "").strip().lower().encode("utf-8")
-    digest = hashlib.sha256(b"ADSL_DOSSIER_SEAL_V1:" + norm).digest()
+def _derive_fernet_key(access_secret: str) -> bytes:
+    import re
+    norm = re.sub(r"[\s\-_\u200b\ufeff]+", "", str(access_secret or "")).upper().encode("utf-8")
+    digest = hashlib.sha256(b"ADSL_DOSSIER_SEAL_V2:" + norm).digest()
     return base64.urlsafe_b64encode(digest)
 
 
-def seal_report_payload(report_payload: Dict[str, Any], verification_hashcode: str, *, case_id: str, bank_scope: str, version: int = 1) -> Dict[str, Any]:
-    """Encrypts report_payload + embedded HTML dossier using key derived from verification_hashcode."""
-    f = Fernet(_derive_fernet_key(verification_hashcode))
+def seal_report_payload(report_payload: Dict[str, Any], access_secret: str, *, case_id: str, bank_scope: str, version: int = 1) -> Dict[str, Any]:
+    """Encrypts report_payload + embedded HTML dossier using key derived from the report's random access key."""
+    f = Fernet(_derive_fernet_key(access_secret))
     raw = json.dumps(report_payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
     token = f.encrypt(raw).decode("ascii")
     return {
@@ -52,17 +53,15 @@ def seal_report_payload(report_payload: Dict[str, Any], verification_hashcode: s
     }
 
 
-def unseal_report_payload(stored_payload: Any, verification_hashcode: str, expected_sha256: Optional[str] = None) -> Dict[str, Any]:
+def unseal_report_payload(stored_payload: Any, access_secret: str, expected_sha256: Optional[str] = None) -> Dict[str, Any]:
     """
-    Decrypts a sealed dossier strictly after constant-time hashcode verification.
-    Raises ValueError on mismatch or InvalidToken.
+    Decrypts a sealed dossier strictly using the verified report access key.
+    Raises ValueError on empty secret, wrong key, or InvalidToken.
     """
     import re
-    cand = re.sub(r"[\s\u200b\ufeff]+", "", str(verification_hashcode or "")).lower()
+    cand = re.sub(r"[\s\-_\u200b\ufeff]+", "", str(access_secret or "")).upper()
     if not cand:
-        raise ValueError("Verification hashcode required")
-    if expected_sha256 and not hmac.compare_digest(cand, str(expected_sha256).strip().lower()):
-        raise ValueError("Invalid verification hashcode")
+        raise ValueError("Report access key required")
     if not isinstance(stored_payload, dict):
         raise ValueError("Invalid stored report envelope")
     if not stored_payload.get("sealed"):
