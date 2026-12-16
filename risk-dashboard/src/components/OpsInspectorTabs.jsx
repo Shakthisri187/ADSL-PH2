@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActionChip, BeliefBadge, EmptyState, ErrorBanner, LoadingState, RiskGaugeBar } from '@adsl/ui';
 import { extractError, opsApi } from '../api/opsApi.js';
 
 const TABS = [
-  { id: 'case', label: 'Case' },
+  { id: 'case', label: 'Cases' },
   { id: 'agent', label: 'Agent' },
   { id: 'ask', label: 'Ask ADSL' },
   { id: 'report', label: 'Report' },
@@ -21,10 +21,15 @@ function formatTimer(sec) {
 export function OpsInspectorTabs({
   role,
   bankScope,
+  casesList = [],
+  checkedCaseIds = [],
+  graphMode = 'single',
   selection,
   caseDetail,
   caseLoading,
   caseError,
+  onToggleCheckCase,
+  onChangeGraphMode,
   onSelectCaseKey,
   onRefreshAll,
 }) {
@@ -46,10 +51,12 @@ export function OpsInspectorTabs({
   const [chatQuestion, setChatQuestion] = useState('Why was this account flagged and are there similar historical cases?');
   const [chatHistory, setChatHistory] = useState([]);
 
-  // Report state
+  // Report state (Bank Admin key preview + Share)
   const [generatedReport, setGeneratedReport] = useState(null);
-  const [verifyResult, setVerifyResult] = useState(null);
   const [issuedHashcode, setIssuedHashcode] = useState(null);
+  const [viewKeys, setViewKeys] = useState({});
+  const [viewedReport, setViewedReport] = useState(null);
+  const previewIframeRef = useRef(null);
 
   // Incoming Evidence Requests state (Bank Admin response workflow)
   const [evRequests, setEvRequests] = useState([]);
@@ -57,13 +64,19 @@ export function OpsInspectorTabs({
 
   // Review state
   const [reviewQueue, setReviewQueue] = useState([]);
+  const [reviewCaseId, setReviewCaseId] = useState('');
   const [reviewLabel, setReviewLabel] = useState('FRAUD');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewReceipt, setReviewReceipt] = useState(null);
 
+  const effectiveBank = caseDetail?.bank || selection?.bankHint || bankScope || 'SBI';
+  const effectiveAccountId = caseDetail?.account_id || '';
+  const effectiveCaseId = caseDetail?.case?.case_id || null;
+  const effectiveTxId = caseDetail?.case?.trigger_transaction_id || selection?.transactionId || null;
+
   const loadQueue = async () => {
     try {
-      const q = await opsApi.getReviewQueue(role);
+      const q = await opsApi.getReviewQueue(role, bankScope || '');
       setReviewQueue(q.queue || []);
     } catch {
       // ignore if queue unavailable
@@ -88,16 +101,35 @@ export function OpsInspectorTabs({
     }
   }, [activeTab, role, bankScope]);
 
+  // Keep Review case dropdown synced with active selected case from CASES tab
+  useEffect(() => {
+    if (effectiveCaseId) {
+      setReviewCaseId(effectiveCaseId);
+    } else if (!reviewCaseId && (reviewQueue[0]?.case_id || casesList[0]?.case_id)) {
+      setReviewCaseId(reviewQueue[0]?.case_id || casesList[0]?.case_id || '');
+    }
+  }, [effectiveCaseId, reviewQueue, casesList, reviewCaseId]);
+
   useEffect(() => {
     setActionErr(null);
     setActionMsg(null);
-    setVerifyResult(null);
   }, [selection?.subjectKey, activeTab]);
 
-  const effectiveBank = caseDetail?.bank || selection?.bankHint || 'SBI';
-  const effectiveAccountId = caseDetail?.account_id || '';
-  const effectiveCaseId = caseDetail?.case?.case_id || null;
-  const effectiveTxId = caseDetail?.case?.trigger_transaction_id || selection?.transactionId || null;
+  useEffect(() => {
+    setAgentOut(null);
+    setViewedReport(null);
+    setGeneratedReport(null);
+  }, [effectiveCaseId, effectiveAccountId]);
+
+  const selectCaseObj = (c) => {
+    if (!c) return;
+    onSelectCaseKey?.({
+      subjectKey: c.case_id,
+      accountToken: c.subject_token,
+      bankHint: c.primary_bank,
+      transactionId: c.trigger_transaction_id,
+    });
+  };
 
   const handleHoldResolution = async (kind, txId) => {
     setBusy(true);
@@ -120,19 +152,21 @@ export function OpsInspectorTabs({
   };
 
   const handleRunAgent = async () => {
-    if (!effectiveAccountId) {
-      setActionErr('Select an account node in the graph first to invoke the read-only LangGraph agent.');
+    const acc = effectiveAccountId || casesList[0]?.account_id;
+    const bank = effectiveAccountId ? effectiveBank : (casesList[0]?.primary_bank || bankScope || 'SBI');
+    if (!acc) {
+      setActionErr('Select a case from Cases first to run the 5-agent investigation.');
       return;
     }
     setBusy(true);
     setActionErr(null);
     try {
       const out = await opsApi.runAgentInvestigate(role, {
-        bank: effectiveBank,
-        account_id: effectiveAccountId,
+        bank,
+        account_id: acc,
         case_id: effectiveCaseId,
         transaction_id: effectiveTxId,
-        question: 'Explain why the current coordinator policy action was selected and assess network ring evidence.',
+        question: 'Run full 5-agent investigation: explain transaction velocity, ring graph evidence, behavioural deviation, provenance audit, and recommended next human step.',
       });
       setAgentOut(out);
     } catch (err) {
@@ -144,14 +178,16 @@ export function OpsInspectorTabs({
 
   const handleAskAdsl = async (e) => {
     e.preventDefault();
-    if (!effectiveAccountId || !chatQuestion.trim()) return;
+    const acc = effectiveAccountId || casesList[0]?.account_id || `${bankScope}-00001`;
+    const bank = effectiveAccountId ? effectiveBank : (casesList[0]?.primary_bank || bankScope || 'SBI');
+    const q = chatQuestion.trim();
+    if (!q) return;
     setBusy(true);
     setActionErr(null);
     try {
-      const q = chatQuestion.trim();
       const out = await opsApi.askAdsl(role, {
-        bank: effectiveBank,
-        account_id: effectiveAccountId,
+        bank,
+        account_id: acc,
         case_id: effectiveCaseId,
         transaction_id: effectiveTxId,
         question: q,
@@ -168,7 +204,7 @@ export function OpsInspectorTabs({
   const handleGenerateReport = async () => {
     const key = effectiveCaseId || effectiveTxId || caseDetail?.subject_token || effectiveAccountId;
     if (!key) {
-      setActionErr('Select a node or case first to generate a signed report.');
+      setActionErr('Select a case from Cases first to generate a signed report.');
       return;
     }
     setBusy(true);
@@ -185,8 +221,9 @@ export function OpsInspectorTabs({
       setGeneratedReport(out);
       if (out.verification_hashcode) {
         setIssuedHashcode({ report_id: out.report_id, hashcode: out.verification_hashcode });
+        setViewKeys((prev) => ({ ...prev, [out.report_id]: out.verification_hashcode }));
       }
-      setActionMsg(`Generated, signed & sealed ${out.report_id}`);
+      setActionMsg(`Generated, signed & sealed ${out.report_id}. Enter key below to view before sharing.`);
       onRefreshAll?.();
     } catch (err) {
       setActionErr(extractError(err));
@@ -195,15 +232,18 @@ export function OpsInspectorTabs({
     }
   };
 
-  const handleVerifyReport = async (repId, payload = null) => {
+  const handleVerifyAndViewReport = async (repId) => {
+    const key = String(viewKeys[repId] || '').replace(/\s+/g, '');
+    if (!key) {
+      setActionErr(`Enter the SHA-256 verification hashcode for ${repId} to preview.`);
+      return;
+    }
     setBusy(true);
     setActionErr(null);
     try {
-      const res = await opsApi.verifyReport(role, {
-        report_id: repId,
-        report_payload: payload || undefined,
-      });
-      setVerifyResult(res);
+      const res = await opsApi.verifyAndViewReport(role, repId, key);
+      setViewedReport(res);
+      setActionMsg(`Key verified for ${repId}. Signed dossier opened below.`);
     } catch (err) {
       setActionErr(extractError(err));
     } finally {
@@ -217,36 +257,12 @@ export function OpsInspectorTabs({
     setActionMsg(null);
     try {
       const res = await opsApi.shareReportToPortal(role, repId, 'Shared from ADSL Ops Console');
-      setGeneratedReport((prev) => (prev && prev.report_id === repId ? { ...prev, status: res.status } : prev));
+      setGeneratedReport((prev) => (prev && prev.report_id === repId ? { ...prev, status: res.status, shared_to_portal: true } : prev));
       if (res.verification_hashcode) {
         setIssuedHashcode({ report_id: repId, hashcode: res.verification_hashcode });
       }
-      setActionMsg(`Shared sealed ${repId} to Evidence Portal (${res.shared_at}). Convey verification hashcode to Investigator.`);
+      setActionMsg(`Shared sealed ${repId} to Evidence Portal. Convey the verification hashcode to the Investigator.`);
       onRefreshAll?.();
-    } catch (err) {
-      setActionErr(extractError(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDownloadPdf = async () => {
-    if (!effectiveAccountId) return;
-    setBusy(true);
-    setActionErr(null);
-    try {
-      const resp = await opsApi.downloadDraftPdf(role, {
-        bank: effectiveBank,
-        account_id: effectiveAccountId,
-        case_id: effectiveCaseId,
-        transaction_id: effectiveTxId,
-      });
-      const url = URL.createObjectURL(new Blob([resp.data], { type: 'application/pdf' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `adsl_dossier_${effectiveAccountId}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
     } catch (err) {
       setActionErr(extractError(err));
     } finally {
@@ -256,9 +272,9 @@ export function OpsInspectorTabs({
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
-    const targetCaseId = effectiveCaseId || reviewQueue[0]?.case_id;
+    const targetCaseId = reviewCaseId || effectiveCaseId || reviewQueue[0]?.case_id;
     if (!targetCaseId) {
-      setActionErr('No open case selected for review.');
+      setActionErr('Select a case to review first.');
       return;
     }
     setBusy(true);
@@ -272,6 +288,7 @@ export function OpsInspectorTabs({
       });
       setReviewReceipt(res);
       setReviewComment('');
+      setActionMsg(`Submitted ${reviewLabel} decision for ${targetCaseId} and updated learning models.`);
       await loadQueue();
       onRefreshAll?.();
     } catch (err) {
@@ -286,8 +303,17 @@ export function OpsInspectorTabs({
   );
   const allReports = [
     ...(generatedReport ? [generatedReport] : []),
-    ...((caseDetail?.reports || []).filter((r) => r.report_id !== generatedReport?.report_id)),
+    ...((caseDetail?.reports || []).filter((r) => r.report_id !== generatedReport?.report_id && !String(r.report_id || '').startsWith('DRFT_'))),
   ];
+
+  // Merge bank-scoped cases + reviewQueue for the Review selector so operator can review any case
+  const reviewableCases = casesList.length > 0 ? casesList : reviewQueue;
+  const selectedReviewCase = reviewableCases.find((c) => c.case_id === reviewCaseId) || null;
+
+  const analysis = agentOut?.analysis || agentOut || {};
+  const multiAgents = agentOut?.multi_agent_findings || [];
+  const topoMatches = agentOut?.evidence?.topology_matches || agentOut?.topology_matches || [];
+  const evGaps = agentOut?.evidence_gaps || [];
 
   return (
     <aside className="d2-right-pane" aria-label="Operations case & investigation inspector">
@@ -315,15 +341,101 @@ export function OpsInspectorTabs({
           </div>
         )}
 
-        {caseLoading && <LoadingState message="Loading network node / case details..." />}
-
-        {/* TAB 1: CASE */}
-        {activeTab === 'case' && !caseLoading && (
+        {/* TAB 1: CASES (List + Isolated Case Detail) */}
+        {activeTab === 'case' && (
           <>
-            {!caseDetail ? (
+            <div className="d2-box">
+              <div className="d2-kv-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <span className="soc-section-label" style={{ marginBottom: 0 }}>
+                  {bankScope} Cases ({casesList.length})
+                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    className={`soc-btn ${graphMode === 'multi' ? 'soc-btn--green' : ''}`}
+                    disabled={checkedCaseIds.length === 0}
+                    onClick={() => onChangeGraphMode?.('multi')}
+                    title="Plot checked cases together"
+                  >
+                    Plot Checked ({checkedCaseIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`soc-btn ${graphMode === 'entire' ? 'soc-btn--amber' : ''}`}
+                    onClick={() => onChangeGraphMode?.('entire')}
+                  >
+                    Entire Network
+                  </button>
+                </div>
+              </div>
+
+              {casesList.length === 0 ? (
+                <div style={{ fontSize: 11.5, color: 'var(--soc-text-muted)' }}>
+                  No cases recorded yet for {bankScope}. Run a held/suspicious transaction in Simulator Console.
+                </div>
+              ) : (
+                <div style={{ maxHeight: 205, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  {casesList.map((c) => {
+                    const isSelected = effectiveCaseId === c.case_id;
+                    const isChecked = checkedCaseIds.includes(c.case_id);
+                    return (
+                      <div
+                        key={c.case_id}
+                        style={{
+                          padding: '6px 8px',
+                          background: isSelected ? 'var(--soc-surface-alt)' : 'var(--soc-bg)',
+                          border: `1px solid ${isSelected ? 'var(--soc-green)' : 'var(--soc-border)'}`,
+                          borderRadius: 'var(--soc-radius-sm)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => onToggleCheckCase?.(c.case_id)}
+                          aria-label={`Include ${c.case_id} in multi-case graph`}
+                          style={{ cursor: 'pointer' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => selectCaseObj(c)}
+                          style={{
+                            flex: 1,
+                            background: 'transparent',
+                            border: 'none',
+                            padding: 0,
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            color: 'inherit',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <div className="soc-mono" style={{ fontSize: 11 }}>
+                            <div style={{ fontWeight: isSelected ? 700 : 500, color: 'var(--soc-text)' }}>{c.case_id}</div>
+                            <div style={{ fontSize: 10, color: 'var(--soc-text-muted)' }}>
+                              {c.account_id || c.primary_bank} &middot; INR {Number(c.impact_amount || 0).toLocaleString()} &middot; {c.status}
+                            </div>
+                          </div>
+                          <ActionChip action={c.policy_action || 'WATCH'} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {caseLoading ? (
+              <LoadingState message="Loading case details..." />
+            ) : !caseDetail ? (
               <EmptyState
-                title="Select a node or edge in the network graph"
-                detail="Inspect funds in lien, active hold timers, release/refund controls, and honeypot trap telemetry."
+                title="Select a case above"
+                detail="Click any case to isolate its graph network, inspect funds in lien, active hold timers, and honeypot telemetry."
               />
             ) : (
               <>
@@ -332,10 +444,11 @@ export function OpsInspectorTabs({
                     <span className="soc-mono" style={{ fontWeight: 600 }}>
                       {effectiveCaseId || caseDetail.subject_token}
                     </span>
-                    <ActionChip action={caseDetail.case?.policy_action || (activeHolds[0]?.hold_type) || 'ALLOW'} />
+                    <ActionChip action={caseDetail.case?.policy_action || activeHolds[0]?.hold_type || 'ALLOW'} />
                   </div>
                   <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-secondary)' }}>
                     Bank: {effectiveBank} &middot; Account: {effectiveAccountId || caseDetail.subject_token}
+                    {caseDetail.case?.status ? ` · Status: ${caseDetail.case.status}` : ''}
                   </div>
                   {caseDetail.belief && (
                     <BeliefBadge
@@ -345,6 +458,17 @@ export function OpsInspectorTabs({
                       role={caseDetail.belief.predicted_role}
                     />
                   )}
+                  <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                    <button type="button" className="soc-btn" style={{ flex: 1 }} onClick={() => setActiveTab('agent')}>
+                      5-Agent Analysis
+                    </button>
+                    <button type="button" className="soc-btn soc-btn--green" style={{ flex: 1 }} onClick={() => setActiveTab('report')}>
+                      Generate Report
+                    </button>
+                    <button type="button" className="soc-btn soc-btn--amber" style={{ flex: 1 }} onClick={() => setActiveTab('review')}>
+                      Review Case
+                    </button>
+                  </div>
                 </div>
 
                 {/* Funds in Lien & Escrow */}
@@ -360,7 +484,7 @@ export function OpsInspectorTabs({
                   </div>
                 </div>
 
-                {/* Timers & Release / Refund Controls */}
+                {/* Holds & Release/Refund */}
                 <div className="d2-box">
                   <div className="soc-section-label" style={{ marginBottom: 0 }}>
                     Holds &amp; Timers ({caseDetail.lien_holds?.length || 0})
@@ -443,18 +567,18 @@ export function OpsInspectorTabs({
           </>
         )}
 
-        {/* TAB 2: AGENT */}
+        {/* TAB 2: AGENT (5-Agent Multi-Agent Analysis) */}
         {activeTab === 'agent' && (
           <>
             <div className="d2-box">
               <div className="d2-kv-row">
-                <span className="soc-section-label" style={{ marginBottom: 0 }}>Read-Only LangGraph Investigator</span>
+                <span className="soc-section-label" style={{ marginBottom: 0 }}>5-Agent Collaborative Investigation</span>
                 <button type="button" className="soc-btn soc-btn--green" disabled={busy || !effectiveAccountId} onClick={handleRunAgent}>
-                  {busy ? 'Investigating...' : 'Run Agent Analysis'}
+                  {busy ? 'Investigating...' : 'Run 5-Agent Analysis'}
                 </button>
               </div>
               <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>
-                Target: {effectiveBank}:{effectiveAccountId || '(select node)'}
+                Case: {effectiveCaseId || 'None'} &middot; Target: {effectiveBank}:{effectiveAccountId || '(select case)'}
               </div>
             </div>
 
@@ -462,21 +586,65 @@ export function OpsInspectorTabs({
               <>
                 <div className="d2-box">
                   <div className="d2-kv-row">
-                    <span className="soc-section-label" style={{ marginBottom: 0 }}>Decision &amp; Reasoning</span>
-                    <span className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
-                      LLM={agentOut.llm_mode}
+                    <span className="soc-section-label" style={{ marginBottom: 0 }}>Lead Decision &amp; Reasoning</span>
+                    <span className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-green)' }}>
+                      LLM={analysis.llm_mode || 'deterministic'}
                     </span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--soc-text)' }}>{agentOut.decision_reasoning}</div>
-                  <div className="soc-chip soc-chip--amber" style={{ alignSelf: 'flex-start' }}>
-                    Next: {agentOut.recommended_human_action}
+                  <div style={{ fontSize: 12, color: 'var(--soc-text)', lineHeight: 1.45 }}>
+                    {analysis.decision_reasoning || 'No reasoning returned.'}
                   </div>
+                  {analysis.recommended_human_action && (
+                    <div className="soc-chip soc-chip--amber" style={{ alignSelf: 'flex-start' }}>
+                      Next: {analysis.recommended_human_action}
+                    </div>
+                  )}
                 </div>
 
-                {(agentOut.topology_matches || []).length > 0 && (
+                {multiAgents.length > 0 && (
+                  <div className="d2-box">
+                    <div className="soc-section-label" style={{ marginBottom: 0 }}>
+                      Specialist Agent Findings ({multiAgents.length}/5)
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {multiAgents.map((ag, idx) => (
+                        <div
+                          key={ag.agent_name}
+                          style={{
+                            padding: '8px',
+                            background: 'var(--soc-bg)',
+                            border: '1px solid var(--soc-border)',
+                            borderRadius: 'var(--soc-radius-sm)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                          }}
+                        >
+                          <div className="d2-kv-row">
+                            <span className="soc-mono" style={{ fontSize: 11, fontWeight: 700 }}>
+                              {idx + 1}. {ag.agent_name}
+                            </span>
+                            <span className="soc-mono" style={{ fontSize: 10, color: ag.status === 'GAPS_NOTED' ? 'var(--soc-amber)' : 'var(--soc-green)' }}>
+                              {ag.status} &middot; conf {(Number(ag.confidence || 0) * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>{ag.role}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--soc-text)', lineHeight: 1.4 }}>{ag.summary}</div>
+                          {(ag.key_evidence || []).length > 0 && (
+                            <div className="soc-mono" style={{ fontSize: 10, color: 'var(--soc-text-secondary)' }}>
+                              Evidence: {ag.key_evidence.join(' | ')}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {topoMatches.length > 0 && (
                   <div className="d2-box">
                     <div className="soc-section-label" style={{ marginBottom: 0 }}>FAISS Ring Topology Matches</div>
-                    {agentOut.topology_matches.map((tm) => (
+                    {topoMatches.map((tm) => (
                       <div key={tm.ring_id} className="d2-kv-row soc-mono" style={{ fontSize: 11 }}>
                         <span>{tm.label || tm.ring_id}</span>
                         <RiskGaugeBar score={tm.similarity} />
@@ -485,13 +653,15 @@ export function OpsInspectorTabs({
                   </div>
                 )}
 
-                {(agentOut.cited_typologies || []).length > 0 && (
+                {((analysis.cited_typologies || []).length > 0 || evGaps.length > 0) && (
                   <div className="d2-box">
                     <div className="soc-section-label" style={{ marginBottom: 0 }}>Matched Typologies &amp; Gaps</div>
-                    <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-amber)' }}>
-                      Typologies: {agentOut.cited_typologies.join(', ')}
-                    </div>
-                    {(agentOut.evidence_gaps || []).map((g) => (
+                    {(analysis.cited_typologies || []).length > 0 && (
+                      <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-amber)' }}>
+                        Typologies: {analysis.cited_typologies.join(', ')}
+                      </div>
+                    )}
+                    {evGaps.map((g) => (
                       <div key={g} style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>&bull; {g}</div>
                     ))}
                   </div>
@@ -505,49 +675,70 @@ export function OpsInspectorTabs({
         {activeTab === 'ask' && (
           <>
             <form className="d2-box" onSubmit={handleAskAdsl}>
-              <div className="soc-section-label" style={{ marginBottom: 0 }}>Ask ADSL (RAG + Case Citations)</div>
+              <div className="soc-section-label" style={{ marginBottom: 0 }}>Ask ADSL (Case &amp; Project Grounded Only)</div>
+              <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
+                Context: {effectiveCaseId || effectiveAccountId || bankScope}
+              </div>
               <textarea
                 rows={3}
                 className="soc-input"
                 value={chatQuestion}
                 onChange={(e) => setChatQuestion(e.target.value)}
-                placeholder="Ask why an account was flagged or query similar historical rings..."
+                placeholder="Ask why an account was flagged, transaction patterns, or similar cases..."
               />
-              <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !effectiveAccountId}>
+              <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !chatQuestion.trim()}>
                 {busy ? 'Querying RAG...' : 'Ask Grounded Assistant'}
               </button>
             </form>
 
-            {chatHistory.map((item, idx) => (
-              <div key={idx} className="d2-box">
-                <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--soc-amber)' }}>Q: {item.q}</div>
-                <div style={{ fontSize: 12, color: 'var(--soc-text)' }}>{item.res.answer_to_question}</div>
-                {(item.res.cited_case_ids || []).length > 0 && (
-                  <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-green)' }}>
-                    Citations: {item.res.cited_case_ids.join(', ')}
+            {chatHistory.map((item, idx) => {
+              const resAna = item.res?.analysis || item.res || {};
+              const resEv = item.res?.evidence || {};
+              const outOfScope = Boolean(item.res?.out_of_scope);
+              const ansText = resAna.answer_to_question || resAna.decision_reasoning || 'No response generated.';
+              const cited = resAna.cited_case_ids || [];
+              const ragList = resEv.rag_matches || [];
+              return (
+                <div
+                  key={idx}
+                  className="d2-box"
+                  style={outOfScope ? { borderColor: 'var(--soc-amber-border)' } : undefined}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--soc-amber)' }}>Q: {item.q}</div>
+                    {outOfScope && <ActionChip action="WATCH" label="OUT OF SCOPE" />}
                   </div>
-                )}
-                {(item.res.rag_matches || []).slice(0, 3).map((m) => (
-                  <div key={m.doc_id} className="d2-kv-row soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)' }}>
-                    <span>{m.doc_id} ({m.source_type})</span>
-                    <span>sim={(Number(m.similarity || 0) * 100).toFixed(1)}%</span>
-                  </div>
-                ))}
-              </div>
-            ))}
+                  <div style={{ fontSize: 12, color: 'var(--soc-text)', lineHeight: 1.45 }}>{ansText}</div>
+                  {cited.length > 0 && (
+                    <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-green)' }}>
+                      Citations: {cited.join(', ')}
+                    </div>
+                  )}
+                  {ragList.slice(0, 3).map((m) => (
+                    <div key={m.doc_id} className="d2-kv-row soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)' }}>
+                      <span>{m.doc_id} ({m.source_type})</span>
+                      <span>sim={(Number(m.similarity || 0) * 100).toFixed(1)}%</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
           </>
         )}
 
-        {/* TAB 4: REPORT */}
+        {/* TAB 4: REPORT (Generate + Key Verification Preview + Share + Evidence Requests) */}
         {activeTab === 'report' && (
           <>
             <div className="d2-box">
               <div className="soc-section-label" style={{ marginBottom: 0 }}>Sealed Forensic Dossier (Ed25519 + Hashcode Lock)</div>
-              <button type="button" className="soc-btn soc-btn--green" disabled={busy} onClick={handleGenerateReport}>
+              <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-secondary)' }}>
+                Selected Case: {effectiveCaseId || '(Select a case under Cases tab)'}
+              </div>
+              <button type="button" className="soc-btn soc-btn--green" disabled={busy || !effectiveCaseId} onClick={handleGenerateReport}>
                 Generate, Sign &amp; Seal Report
               </button>
               <div style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>
-                Reports are encrypted with their SHA-256 verification hashcode and cannot be opened without conveying it to the Investigator.
+                Enter the generated SHA-256 hashcode below to verify &amp; view the report before sharing it to the Evidence Portal.
               </div>
             </div>
 
@@ -555,15 +746,24 @@ export function OpsInspectorTabs({
               <div className="d2-box" style={{ borderColor: 'var(--soc-amber-border)' }}>
                 <div className="d2-kv-row">
                   <span className="soc-section-label" style={{ marginBottom: 0, color: 'var(--soc-amber)' }}>
-                    Convey Verification Hashcode ({issuedHashcode.report_id})
+                    Verification Hashcode ({issuedHashcode.report_id})
                   </span>
-                  <button
-                    type="button"
-                    className="soc-btn soc-btn--amber"
-                    onClick={() => navigator.clipboard?.writeText(issuedHashcode.hashcode)}
-                  >
-                    Copy Key
-                  </button>
+                  <div style={{ display: 'flex', gap: 5 }}>
+                    <button
+                      type="button"
+                      className="soc-btn"
+                      onClick={() => setViewKeys((p) => ({ ...p, [issuedHashcode.report_id]: issuedHashcode.hashcode }))}
+                    >
+                      Use to View
+                    </button>
+                    <button
+                      type="button"
+                      className="soc-btn soc-btn--amber"
+                      onClick={() => navigator.clipboard?.writeText(issuedHashcode.hashcode)}
+                    >
+                      Copy Key
+                    </button>
+                  </div>
                 </div>
                 <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text)', wordBreak: 'break-all', background: 'var(--soc-bg)', padding: '6px 8px', borderRadius: 'var(--soc-radius-sm)' }}>
                   {issuedHashcode.hashcode}
@@ -571,20 +771,48 @@ export function OpsInspectorTabs({
               </div>
             )}
 
-            {verifyResult && (
-              <div className="d2-box" style={{ borderColor: verifyResult.valid ? 'var(--soc-green-border)' : 'var(--soc-red-border)' }}>
-                <div className="d2-kv-row">
-                  <span className="soc-mono" style={{ fontWeight: 600 }}>Verify {verifyResult.artifact_id}</span>
-                  <ActionChip action={verifyResult.valid ? 'ALLOW' : 'LIEN'} label={verifyResult.valid ? 'SIGNATURE VALID' : 'INVALID'} />
+            {viewedReport && viewedReport.html_dossier && (
+              <div className="d2-box" style={{ borderColor: 'var(--soc-green-border)' }}>
+                <div className="d2-kv-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <span className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-green)' }}>
+                    Unlocked {viewedReport.report_id} &middot; Ed25519 Verified ({viewedReport.short_hash})
+                  </span>
+                  <div style={{ display: 'flex', gap: 5 }}>
+                    <button
+                      type="button"
+                      className="soc-btn"
+                      onClick={() => {
+                        const w = previewIframeRef.current?.contentWindow;
+                        if (w) {
+                          w.focus();
+                          w.print();
+                        }
+                      }}
+                    >
+                      Print / PDF
+                    </button>
+                    <button type="button" className="soc-btn soc-btn--red" onClick={() => setViewedReport(null)}>
+                      Close
+                    </button>
+                  </div>
                 </div>
-                <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)', wordBreak: 'break-all' }}>
-                  key={verifyResult.key_id} &middot; payload_sha256={verifyResult.payload_sha256?.slice(0, 18)}...
-                </div>
+                <iframe
+                  ref={previewIframeRef}
+                  title={`Ops Dossier Preview ${viewedReport.report_id}`}
+                  srcDoc={viewedReport.html_dossier}
+                  style={{
+                    width: '100%',
+                    height: 460,
+                    border: '1px solid var(--soc-border-strong)',
+                    borderRadius: 'var(--soc-radius-sm)',
+                    background: '#ffffff',
+                  }}
+                />
               </div>
             )}
 
             {allReports.length === 0 ? (
-              <EmptyState title="No reports generated for this case" detail="Click Generate, Sign & Seal above to create a locked forensic dossier." />
+              <EmptyState title="No reports generated for this case" detail="Select a case and click Generate, Sign & Seal above." />
             ) : (
               allReports.map((rep) => {
                 const sigId = rep.signature?.signature_id || rep.signature_id;
@@ -599,16 +827,30 @@ export function OpsInspectorTabs({
                       sig={sigId || 'UNSIGNED'} &middot; hash={shortH}
                     </div>
                     <div style={{ display: 'flex', gap: 6 }}>
+                      <input
+                        type="text"
+                        className="soc-input soc-input--mono"
+                        placeholder="Paste hashcode key to view..."
+                        value={viewKeys[rep.report_id] || ''}
+                        onChange={(e) => setViewKeys((p) => ({ ...p, [rep.report_id]: e.target.value }))}
+                      />
                       <button
                         type="button"
-                        className="soc-btn soc-btn--amber"
-                        style={{ flex: 1 }}
-                        disabled={busy || !sigId}
-                        onClick={() => handleShareToPortal(rep.report_id)}
+                        className="soc-btn soc-btn--green"
+                        disabled={busy || !(viewKeys[rep.report_id] || '').trim()}
+                        onClick={() => handleVerifyAndViewReport(rep.report_id)}
                       >
-                        {rep.shared_to_portal || rep.status === 'SHARED' ? 'Re-Share & Get Key' : 'Share to Portal & Get Key'}
+                        View
                       </button>
                     </div>
+                    <button
+                      type="button"
+                      className="soc-btn soc-btn--amber"
+                      disabled={busy || !sigId}
+                      onClick={() => handleShareToPortal(rep.report_id)}
+                    >
+                      {rep.shared_to_portal || rep.status === 'SHARED' ? 'Re-Share to Portal & Get Key' : 'Share to Evidence Portal'}
+                    </button>
                   </div>
                 );
               })
@@ -678,11 +920,37 @@ export function OpsInspectorTabs({
           <>
             <form className="d2-box" onSubmit={handleSubmitReview}>
               <div className="soc-section-label" style={{ marginBottom: 0 }}>
-                Analyst Review &amp; Learning Feedback
+                Analyst Review &amp; Learning Feedback ({bankScope})
               </div>
-              <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text-secondary)' }}>
-                Case: {effectiveCaseId || reviewQueue[0]?.case_id || 'Select a case below'}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
+                  Select Case ID to Review
+                </label>
+                <select
+                  className="soc-select soc-mono"
+                  value={reviewCaseId}
+                  onChange={(e) => {
+                    const nextCid = e.target.value;
+                    setReviewCaseId(nextCid);
+                    const matched = reviewableCases.find((c) => c.case_id === nextCid);
+                    if (matched) selectCaseObj(matched);
+                  }}
+                >
+                  <option value="">-- Choose a case --</option>
+                  {reviewableCases.map((c) => (
+                    <option key={c.case_id} value={c.case_id}>
+                      {c.case_id} · {c.policy_action} · {c.status} · INR {Number(c.impact_amount || 0).toLocaleString()}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {selectedReviewCase && (
+                <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)', background: 'var(--soc-bg)', padding: '6px 8px', borderRadius: 'var(--soc-radius-sm)' }}>
+                  {selectedReviewCase.case_id} &middot; Account: {selectedReviewCase.account_id || selectedReviewCase.primary_bank} &middot; Status: {selectedReviewCase.status}
+                </div>
+              )}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
                 {['FRAUD', 'GENUINE', 'UNSURE'].map((lbl) => (
@@ -712,7 +980,7 @@ export function OpsInspectorTabs({
                 onChange={(e) => setReviewComment(e.target.value)}
                 placeholder="Analyst rationale (stored in case memory & high-weight replay buffer)..."
               />
-              <button type="submit" className="soc-btn soc-btn--green" disabled={busy}>
+              <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !reviewCaseId}>
                 {busy ? 'Submitting & Training...' : 'Submit Decision & Update Models'}
               </button>
             </form>
@@ -734,15 +1002,19 @@ export function OpsInspectorTabs({
                 Pending Review Queue ({reviewQueue.length})
               </div>
               {reviewQueue.length === 0 ? (
-                <div style={{ fontSize: 11.5, color: 'var(--soc-text-muted)' }}>No open cases in queue.</div>
+                <div style={{ fontSize: 11.5, color: 'var(--soc-text-muted)' }}>No open cases in {bankScope} review queue.</div>
               ) : (
-                reviewQueue.slice(0, 8).map((q) => (
+                reviewQueue.slice(0, 12).map((q) => (
                   <div
                     key={q.case_id}
-                    onClick={() => onSelectCaseKey?.({ subjectKey: q.case_id, bankHint: q.primary_bank, transactionId: q.trigger_transaction_id })}
+                    onClick={() => {
+                      setReviewCaseId(q.case_id);
+                      selectCaseObj(q);
+                    }}
                     style={{
                       padding: '6px 8px',
-                      border: '1px solid var(--soc-border)',
+                      background: reviewCaseId === q.case_id ? 'var(--soc-surface-alt)' : 'transparent',
+                      border: `1px solid ${reviewCaseId === q.case_id ? 'var(--soc-green)' : 'var(--soc-border)'}`,
                       borderRadius: 'var(--soc-radius-sm)',
                       cursor: 'pointer',
                       display: 'flex',
@@ -752,7 +1024,9 @@ export function OpsInspectorTabs({
                   >
                     <div className="soc-mono" style={{ fontSize: 11 }}>
                       <div>{q.case_id}</div>
-                      <div style={{ color: 'var(--soc-text-muted)' }}>{q.primary_bank} &middot; INR {Number(q.impact_amount || 0).toLocaleString()}</div>
+                      <div style={{ color: 'var(--soc-text-muted)' }}>
+                        {q.primary_bank} &middot; {q.status} &middot; INR {Number(q.impact_amount || 0).toLocaleString()}
+                      </div>
                     </div>
                     <ActionChip action={q.policy_action} />
                   </div>

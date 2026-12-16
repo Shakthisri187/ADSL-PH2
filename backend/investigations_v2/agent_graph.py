@@ -178,7 +178,10 @@ def _node_synthesize(state: _GraphState) -> Dict[str, Any]:
 
     sys_prompt = (
         "You are a strictly read-only ADSL Financial Forensics Investigator Agent. "
-        "Explain the decision reasoning concisely, answer the question strictly from supplied evidence, "
+        "ONLY answer questions directly related to this ADSL multi-bank money-mule detection project, "
+        "cases, accounts, transactions, cross-bank graphs, safety holds, or historical fraud intelligence. "
+        "Refuse any off-topic, arithmetic, or general knowledge question. "
+        "Explain the decision reasoning concisely, answer strictly from supplied evidence, "
         "and explicitly cite retrieved case IDs (e.g., [case:CASE_...]) and typology docs. "
         "Never invent facts or issue financial write commands."
     )
@@ -227,6 +230,124 @@ def build_investigator_graph():
     return g.compile()
 
 
+_ADSL_DOMAIN_KEYWORDS = (
+    "adsl", "case", "account", "flag", "suspici", "fraud", "mule", "ring",
+    "network", "graph", "edge", "node", "shadow", "honeypot", "lien", "watch",
+    "hold", "escrow", "tx", "txn", "transaction", "transfer", "payment",
+    "amount", "balance", "sbi", "axis", "iob", "bank", "risk", "score",
+    "prob", "belief", "conformal", "model", "gnn", "gat", "tgn", "gru",
+    "transformer", "autoencoder", "xgb", "policy", "rl", "ppo", "bandit",
+    "agent", "audit", "evidence", "dossier", "report", "hash", "signature",
+    "similar", "history", "historical", "pattern", "velocity", "fan-in",
+    "fan-out", "fanin", "fanout", "pass-through", "passthrough", "typolog",
+    "review", "analyst", "investigat", "tok_", "repv", "summarize", "summary",
+    "decision", "recommend", "next step", "sender", "receiver", "counterpart",
+    "channel", "upi", "imps", "neft", "dormant", "burst", "anomaly", "why",
+)
+
+
+def is_adsl_domain_question(question: str) -> bool:
+    """Rejects general trivia/math/off-topic queries; permits only project/case/fraud questions."""
+    q = (question or "").strip().lower()
+    if not q:
+        return False
+    return any(kw in q for kw in _ADSL_DOMAIN_KEYWORDS)
+
+
+def _build_five_agent_findings(state: _GraphState, out: InvestigatorAnalysisOutput) -> tuple[list[Dict[str, Any]], list[str]]:
+    """Produces structured findings for all 5 ADSL specialist agents from verified read-only state."""
+    hist = state.get("account_history", {}) or {}
+    acc_sum = hist.get("account_summary", {}) or {}
+    beh = hist.get("behavior_profile", {}) or {}
+    belief = hist.get("bayesian_belief", {}) or {}
+    txns = hist.get("recent_transactions", []) or []
+    safety = state.get("safety_status", {}) or {}
+    ego = state.get("ego_subgraph", {}) or {}
+    scorer = state.get("dry_run_score", {}) or {}
+    bank_pred = scorer.get("bank_prediction", {}) or {}
+    coord_ev = scorer.get("coordinator_evaluation", {}) or {}
+    rag = state.get("rag_matches", []) or []
+    topo = state.get("topology_matches", []) or []
+
+    liens = safety.get("lien_holds", []) or []
+    shadows = safety.get("shadow_edges", []) or []
+    hp_sessions = safety.get("honeypot_sessions", []) or []
+    tx_count = int(beh.get("tx_count_total", len(txns)) or 0)
+    tx_24h = int(beh.get("tx_count_24h", 0) or 0)
+    cb_ratio = float(beh.get("cross_bank_ratio", 0.0) or 0.0)
+    night_ratio = float(beh.get("night_tx_ratio", 0.0) or 0.0)
+    fan_in = int(beh.get("fan_in_unique", 0) or 0)
+    fan_out = int(beh.get("fan_out_unique", 0) or 0)
+
+    gaps: list[str] = []
+    if len(txns) == 0:
+        gaps.append("No recent ledger transactions recorded for subject account in local bank history.")
+    if not rag:
+        gaps.append("No close historical reviewed cases matched in case memory.")
+    if int(ego.get("node_count", 0) or 0) <= 1:
+        gaps.append("Minimal cross-bank ego-subgraph neighborhood observed.")
+    if str(coord_ev.get("derived_risk_level") or "").upper() == "UNCERTAIN" or str(bank_pred.get("conformal_label") or "") == "UNCERTAIN":
+        gaps.append("Conformal prediction set remains UNCERTAIN; human verification recommended before final settlement.")
+
+    agents = [
+        {
+            "agent_name": "Transaction Analyst",
+            "role": "Transaction & Flow Velocity",
+            "status": "COMPLETED",
+            "summary": (
+                f"Inspected {len(txns)} recent ledger records (24h velocity={tx_24h}, cross-bank ratio={cb_ratio:.2f}). "
+                f"Latest scorer probability={float(bank_pred.get('calibrated_probability', 0.0)):.3f} ({bank_pred.get('conformal_label', 'N/A')})."
+            ),
+            "key_evidence": [t.get("transaction_id") for t in txns[:4] if t.get("transaction_id")] or [state.get("transaction_id") or "No recent TX IDs"],
+            "confidence": round(max(0.35, min(0.95, 0.5 + 0.05 * len(txns))), 2),
+        },
+        {
+            "agent_name": "Graph Investigator",
+            "role": "Cross-Bank Ring & GATv2/TGN Topology",
+            "status": "COMPLETED",
+            "summary": (
+                f"3-hop ego-subgraph covers {int(ego.get('node_count', 0))} accounts and {int(ego.get('edge_count', 0))} transfers "
+                f"({len(shadows)} shadow-routed hops). Nearest FAISS ring match: "
+                + (f"{topo[0]['ring_id']} (sim={topo[0]['similarity']:.2f})" if topo else "none matched") + "."
+            ),
+            "key_evidence": [f"Nodes={ego.get('node_count', 0)}", f"Edges={ego.get('edge_count', 0)}", f"Shadow={len(shadows)}"],
+            "confidence": round(max(0.4, min(0.95, float(belief.get("confidence", 0.45)))), 2),
+        },
+        {
+            "agent_name": "Behaviour Analyst",
+            "role": "Account Profile & Behavioral Deviation",
+            "status": "COMPLETED",
+            "summary": (
+                f"Persona={acc_sum.get('persona', 'unknown')}, total_tx={tx_count}, fan_in={fan_in}, fan_out={fan_out}, "
+                f"night_tx_ratio={night_ratio:.2f}, Bayesian mule belief={float(belief.get('belief', 0.05)):.3f}."
+            ),
+            "key_evidence": [f"Persona={acc_sum.get('persona', 'N/A')}", f"FanIn={fan_in}/FanOut={fan_out}", f"Belief={float(belief.get('belief', 0.05)):.3f}"],
+            "confidence": round(max(0.4, min(0.92, 0.45 + 0.02 * min(tx_count, 20))), 2),
+        },
+        {
+            "agent_name": "Evidence Auditor",
+            "role": "Provenance Verification & Conflict Check",
+            "status": "COMPLETED" if not gaps else "GAPS_NOTED",
+            "summary": (
+                f"Verified {len(liens)} safety holds and {len(hp_sessions)} honeypot trap records directly against PostgreSQL. "
+                + (f"Flagged {len(gaps)} evidence gap(s) — model predictions kept strictly separate from confirmed guilt." if gaps else "All specialist claims map to verified database records.")
+            ),
+            "key_evidence": gaps if gaps else ["100% provenance grounded in ledger & safety records"],
+            "confidence": 0.90 if not gaps else 0.72,
+        },
+        {
+            "agent_name": "Lead Investigator",
+            "role": "Consolidated Synthesis & Next Step",
+            "status": "COMPLETED",
+            "summary": out.decision_reasoning,
+            "key_evidence": out.cited_case_ids[:3] or [f"Action={coord_ev.get('policy_action', 'ALLOW')}"],
+            "recommended_action": out.recommended_human_action,
+            "confidence": round(float(coord_ev.get("cumulative_chain_score", 0.5) or 0.5), 2),
+        },
+    ]
+    return agents, gaps
+
+
 class ADSLInvestigatorAgent:
     """Asynchronous / on-demand LangGraph agent using unified LLMClient & strictly read-only tools."""
 
@@ -245,7 +366,33 @@ class ADSLInvestigatorAgent:
         channel: str = "UPI",
         transaction_id: Optional[str] = None,
         case_id: Optional[str] = None,
+        enforce_domain_guard: bool = False,
     ) -> Dict[str, Any]:
+        if enforce_domain_guard and not is_adsl_domain_question(question):
+            refusal = InvestigatorAnalysisOutput(
+                decision_reasoning="Query outside ADSL investigation domain.",
+                answer_to_question=(
+                    "Out of scope: Ask ADSL only answers questions about this ADSL multi-bank money-mule detection project, "
+                    "selected cases, flagged accounts, transactions, cross-bank graphs, safety holds, or historical fraud intelligence. "
+                    "General or off-topic questions are not answered."
+                ),
+                cited_case_ids=[],
+                cited_typologies=[],
+                similar_ring_ids=[],
+                recommended_human_action="Ask a case-specific or ADSL project question.",
+                llm_mode="domain_guardrail",
+            )
+            return {
+                "out_of_scope": True,
+                "analysis": refusal.model_dump(),
+                "multi_agent_findings": [],
+                "evidence_gaps": [],
+                "evidence": {
+                    "rag_matches": [],
+                    "topology_matches": [],
+                },
+            }
+
         init_state: _GraphState = {
             "bank": bank.strip().upper(),
             "account_id": account_id,
@@ -259,8 +406,12 @@ class ADSLInvestigatorAgent:
         }
         final_state = self._graph.invoke(init_state)
         out: InvestigatorAnalysisOutput = final_state["output"]
+        multi_agents, gaps = _build_five_agent_findings(final_state, out)
         return {
+            "out_of_scope": False,
             "analysis": out.model_dump(),
+            "multi_agent_findings": multi_agents,
+            "evidence_gaps": gaps,
             "evidence": {
                 "account_history": final_state.get("account_history"),
                 "safety_status": final_state.get("safety_status"),

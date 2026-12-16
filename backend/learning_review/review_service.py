@@ -155,8 +155,11 @@ def get_prioritized_review_queue(
             where = ["1=1"]
             params: List[Any] = []
             if status and status.upper() != "ALL":
-                where.append("status = %s")
-                params.append(status.upper())
+                if status.upper() == "PENDING":
+                    where.append("status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')")
+                else:
+                    where.append("status = %s")
+                    params.append(status.upper())
             if bank and bank.upper() in ("SBI", "AXIS", "IOB"):
                 where.append("primary_bank = %s")
                 params.append(bank.upper())

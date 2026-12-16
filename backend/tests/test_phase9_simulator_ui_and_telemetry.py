@@ -180,5 +180,5 @@ def test_shared_ui_package_and_three_app_wiring():
     with open(os.path.join(ROOT_DIR, "frontend", "src", "App.jsx"), "r", encoding="utf-8") as f:
         app_txt = f.read()
     assert "@adsl/ui" in app_txt
-    assert "SocLoginGate" in app_txt
+    assert "SocLoginGate" not in app_txt
     assert "What is happening?" not in app_txt

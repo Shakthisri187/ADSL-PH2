@@ -57,7 +57,8 @@ def unseal_report_payload(stored_payload: Any, verification_hashcode: str, expec
     Decrypts a sealed dossier strictly after constant-time hashcode verification.
     Raises ValueError on mismatch or InvalidToken.
     """
-    cand = (verification_hashcode or "").strip().lower()
+    import re
+    cand = re.sub(r"[\s\u200b\ufeff]+", "", str(verification_hashcode or "")).lower()
     if not cand:
         raise ValueError("Verification hashcode required")
     if expected_sha256 and not hmac.compare_digest(cand, str(expected_sha256).strip().lower()):

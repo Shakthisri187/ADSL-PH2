@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { SocLoginGate, SocShell, clearStoredSession, getStoredSession } from '@adsl/ui';
-import { setSimulatorSession } from './api/simulatorV2Api.js';
+import { SocShell } from '@adsl/ui';
 import { ControlRail } from './components/ControlRail.jsx';
 import { LiveFeedPanel } from './components/LiveFeedPanel.jsx';
 import { TransactionDetailDrawer } from './components/TransactionDetailDrawer.jsx';
 import { useTelemetryStream } from './hooks/useTelemetryStream.js';
 
-function SimulatorWorkspace({ session, onLogout }) {
+export default function App() {
   const { snapshot, loading, error, streamState, refresh, reconnect } = useTelemetryStream();
   const [selectedTxId, setSelectedTxId] = useState(null);
 
@@ -52,14 +51,9 @@ function SimulatorWorkspace({ session, onLogout }) {
       kpis={kpis}
       rightSlot={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="soc-chip soc-chip--green soc-mono">
-            {String(session.role).toUpperCase()}
-          </span>
+          <span className="soc-chip soc-chip--green soc-mono">OPERATOR</span>
           <button type="button" className="soc-btn" onClick={reconnect}>
             Reconnect Stream
-          </button>
-          <button type="button" className="soc-btn soc-btn--red" onClick={onLogout}>
-            Sign Out
           </button>
         </div>
       }
@@ -82,38 +76,4 @@ function SimulatorWorkspace({ session, onLogout }) {
       />
     </SocShell>
   );
-}
-
-export default function App() {
-  const [session, setSession] = useState(() => {
-    const s = getStoredSession('simulator');
-    if (s) setSimulatorSession(s);
-    return s;
-  });
-
-  const handleAuth = (sess) => {
-    setSimulatorSession(sess);
-    setSession(sess);
-  };
-
-  const handleLogout = () => {
-    clearStoredSession('simulator');
-    setSimulatorSession(null);
-    setSession(null);
-  };
-
-  if (!session) {
-    return (
-      <SocLoginGate
-        title="ADSL Simulator Console"
-        dashboard="simulator"
-        allowedRoleLabel="Operator / Bank Admin"
-        defaultUsername="operator"
-        credentialHint="Role login: operator / adsl-op-2026"
-        onAuthenticated={handleAuth}
-      />
-    );
-  }
-
-  return <SimulatorWorkspace session={session} onLogout={handleLogout} />;
 }

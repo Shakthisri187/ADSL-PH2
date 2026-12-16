@@ -272,13 +272,26 @@ def get_portal_dossier(
                 SELECT report_id, status, payload, signature_id, signing_key_id,
                        payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at
                 FROM reports
-                WHERE case_id = %s
-                ORDER BY shared_to_portal DESC, created_at DESC
+                WHERE case_id = %s AND report_id NOT LIKE 'DRFT_%%'
+                ORDER BY shared_to_portal DESC, shared_at DESC NULLS LAST, created_at DESC
                 LIMIT 10
                 """,
                 (case_id,),
             )
             rep_rows = cur.fetchall()
+            if not rep_rows:
+                cur.execute(
+                    """
+                    SELECT report_id, status, payload, signature_id, signing_key_id,
+                           payload_sha256, model_version_hashes, shared_to_portal, shared_at, shared_by, created_at
+                    FROM reports
+                    WHERE case_id = %s
+                    ORDER BY shared_to_portal DESC, shared_at DESC NULLS LAST, created_at DESC
+                    LIMIT 10
+                    """,
+                    (case_id,),
+                )
+                rep_rows = cur.fetchall()
 
             # Chronological fund-movement timeline for subject_token & trigger_tx (tokenized)
             cur.execute(

@@ -56,8 +56,12 @@ export function extractError(err) {
 }
 
 export const opsApi = {
-  getOverview: (role, edgeLimit = 140) =>
-    requestJson('GET', '/api/ops/overview', { role, params: { edge_limit: edgeLimit } }),
+  getOverview: (role, edgeLimit = 140, bank = '') =>
+    requestJson('GET', '/api/ops/overview', {
+      role,
+      bank,
+      params: { edge_limit: edgeLimit, bank: bank || undefined },
+    }),
 
   getCaseDetail: (role, subjectKey, bankHint) =>
     requestJson('GET', `/api/ops/cases/${encodeURIComponent(subjectKey)}`, {
@@ -90,6 +94,12 @@ export const opsApi = {
   generateSignedReport: (role, payload) =>
     requestJson('POST', '/api/ops/reports/generate', { role, body: payload }),
 
+  verifyAndViewReport: (role, reportId, hashcode) =>
+    requestJson('POST', `/api/ops/reports/${encodeURIComponent(reportId)}/verify-view`, {
+      role,
+      body: { hashcode },
+    }),
+
   verifyReport: (role, payload) =>
     requestJson('POST', '/report/verify', { role, body: payload }),
 
@@ -110,8 +120,12 @@ export const opsApi = {
     return { data: blob };
   },
 
-  getReviewQueue: (role) =>
-    requestJson('GET', '/api/review-learning/queue', { role, params: { status: 'OPEN', limit: 30 } }),
+  getReviewQueue: (role, bank = '') =>
+    requestJson('GET', '/api/review-learning/queue', {
+      role,
+      bank,
+      params: { status: 'PENDING', bank: bank || undefined, limit: 50 },
+    }),
 
   submitReview: (role, payload) =>
     requestJson('POST', '/api/review-learning/submit', { role, body: payload }),

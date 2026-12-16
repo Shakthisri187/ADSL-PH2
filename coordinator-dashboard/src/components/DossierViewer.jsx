@@ -4,33 +4,37 @@ import { extractPortalError, portalApi } from '../api/portalApi.js';
 
 export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
   const [hashInput, setHashInput] = useState('');
+  const [selectedReportId, setSelectedReportId] = useState('');
   const [unlockedMap, setUnlockedMap] = useState({});
   const [busy, setBusy] = useState(false);
   const [actionErr, setActionErr] = useState(null);
   const iframeRef = useRef(null);
 
+  const reports = dossier?.reports || [];
+
   useEffect(() => {
     setHashInput('');
     setActionErr(null);
-  }, [dossier?.case?.case_id]);
+    setSelectedReportId(reports[0]?.report_id || '');
+  }, [dossier?.case?.case_id, reports[0]?.report_id]);
 
   const caseObj = dossier?.case;
-  const reports = dossier?.reports || [];
-  const primaryReport = reports[0] || null;
+  const primaryReport = reports.find((r) => r.report_id === selectedReportId) || reports[0] || null;
   const requests = dossier?.evidence_requests || [];
   const unlocked = primaryReport ? unlockedMap[primaryReport.report_id] : null;
   const isSigValid = Boolean(unlocked?.signature_verification?.valid);
 
   const handleVerifyUnlock = async (e) => {
     e.preventDefault();
-    if (!primaryReport || !hashInput.trim()) return;
+    const cleaned = hashInput.replace(/\s+/g, '');
+    if (!primaryReport || !cleaned) return;
     setBusy(true);
     setActionErr(null);
     try {
-      const res = await portalApi.verifyUnlockReport(role, primaryReport.report_id, hashInput.trim());
+      const res = await portalApi.verifyUnlockReport(role, primaryReport.report_id, cleaned);
       setUnlockedMap((prev) => ({
         ...prev,
-        [primaryReport.report_id]: { ...res, hashcode: hashInput.trim() },
+        [primaryReport.report_id]: { ...res, hashcode: cleaned },
       }));
     } catch (err) {
       setActionErr(extractPortalError(err));
@@ -88,7 +92,25 @@ export function DossierViewer({ role, dossier, loading, error, onRefresh }) {
           )}
         </div>
         {primaryReport && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {reports.length > 1 && (
+              <select
+                className="soc-select soc-mono"
+                style={{ width: 'auto', fontSize: 11, padding: '3px 8px' }}
+                value={primaryReport.report_id}
+                onChange={(e) => {
+                  setSelectedReportId(e.target.value);
+                  setHashInput('');
+                  setActionErr(null);
+                }}
+              >
+                {reports.map((rep) => (
+                  <option key={rep.report_id} value={rep.report_id}>
+                    {rep.report_id} ({rep.shared_to_portal ? 'SHARED' : rep.status})
+                  </option>
+                ))}
+              </select>
+            )}
             <ActionChip
               action={isSigValid ? 'SETTLED' : 'LIEN'}
               label={isSigValid ? 'SIGNATURE VERIFIED' : 'LOCKED · KEY REQUIRED'}

@@ -45,9 +45,13 @@ def llm_adapter_status():
 
 
 @investigations_v2_router.post("/investigate")
-@investigations_v2_router.post("/ask")
 def run_read_only_investigation(req: AgentInvestigateRequest):
-    return GLOBAL_INVESTIGATOR_AGENT.investigate(**req.model_dump())
+    return GLOBAL_INVESTIGATOR_AGENT.investigate(**req.model_dump(), enforce_domain_guard=False)
+
+
+@investigations_v2_router.post("/ask")
+def ask_adsl_grounded(req: AgentInvestigateRequest):
+    return GLOBAL_INVESTIGATOR_AGENT.investigate(**req.model_dump(), enforce_domain_guard=True)
 
 
 @investigations_v2_router.post("/dossier/pdf")

@@ -233,6 +233,21 @@ def test_agent_v2_routes_and_reportlab_draft_pdf():
             assert llm_st.json()["provider"] == "gemini"
 
         c_client = TestClient(coordinator_api.app)
+        inv_res = c_client.post(
+            "/api/agent/v2/investigate",
+            json={"bank": "SBI", "account_id": s_acc, "question": "Why was this account flagged?"},
+        )
+        assert inv_res.status_code == 200
+        assert len(inv_res.json().get("multi_agent_findings", [])) == 5
+
+        bad_q = c_client.post(
+            "/api/agent/v2/ask",
+            json={"bank": "SBI", "account_id": s_acc, "question": "2+2=?"},
+        )
+        assert bad_q.status_code == 200
+        assert bad_q.json()["out_of_scope"] is True
+        assert bad_q.json()["analysis"]["llm_mode"] == "domain_guardrail"
+
         pdf_res = c_client.post(
             "/api/agent/v2/dossier/pdf",
             json={

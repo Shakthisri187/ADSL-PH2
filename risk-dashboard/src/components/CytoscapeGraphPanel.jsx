@@ -20,23 +20,33 @@ export function CytoscapeGraphPanel({
   loading,
   error,
   selectedKey,
+  graphMode = 'single',
+  selectedCaseLabel = '',
+  checkedCount = 0,
+  onChangeGraphMode,
   onSelectSubject,
   onRefresh,
 }) {
   const containerRef = useRef(null);
   const cyRef = useRef(null);
+  const onSelectRef = useRef(onSelectSubject);
+  onSelectRef.current = onSelectSubject;
 
   const allNodes = graph?.nodes || [];
   const allEdges = graph?.edges || [];
 
   const [stepLimit, setStepLimit] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [layoutName, setLayoutName] = useState('cose');
+  const [layoutName, setLayoutName] = useState('breadthfirst');
 
-  // Default timeline slider to show full observed ring growth when data updates
+  const edgeIdSig = useMemo(() => allEdges.map((e) => e.id).join('|'), [allEdges]);
+  const nodeIdSig = useMemo(() => allNodes.map((n) => n.id).join('|'), [allNodes]);
+
+  // Reset timeline step only when the underlying graph edge set changes
   useEffect(() => {
     setStepLimit(allEdges.length);
-  }, [allEdges.length]);
+    setPlaying(false);
+  }, [edgeIdSig, graphMode]);
 
   useEffect(() => {
     if (!playing || allEdges.length === 0) return;
@@ -69,6 +79,9 @@ export function CytoscapeGraphPanel({
     const last = visibleSlice.edges[visibleSlice.edges.length - 1];
     return String(last.timestamp || '').slice(0, 19).replace('T', ' ');
   }, [visibleSlice.edges]);
+
+  // Stable structural signature: Cytoscape only re-renders layout when topology/mode/step/layout changes — never on 6s polls or clicks
+  const cyStructureKey = `${graphMode}::${layoutName}::${nodeIdSig}::${edgeIdSig}::${stepLimit}`;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -110,9 +123,22 @@ export function CytoscapeGraphPanel({
 
     if (elements.length === 0) return;
 
+    const layoutOpts =
+      layoutName === 'cose'
+        ? { name: 'cose', animate: false, randomize: false, nodeRepulsion: 6500, idealEdgeLength: 95, padding: 30 }
+        : layoutName === 'circle'
+          ? { name: 'circle', animate: false, padding: 30 }
+          : { name: 'breadthfirst', directed: true, spacingFactor: 1.25, animate: false, padding: 30 };
+
     const cy = cytoscape({
       container: containerRef.current,
       elements,
+      userPanningEnabled: true,
+      userZoomingEnabled: true,
+      boxSelectionEnabled: false,
+      autoungrabify: false,
+      minZoom: 0.25,
+      maxZoom: 3.0,
       style: [
         {
           selector: 'node',
@@ -132,7 +158,6 @@ export function CytoscapeGraphPanel({
           },
         },
         {
-          // Honeypot ring marker: distinct red double halo
           selector: 'node[isHoneypot = "yes"]',
           style: {
             'border-width': 5,
@@ -151,11 +176,11 @@ export function CytoscapeGraphPanel({
           },
         },
         {
-          selector: `node[id = "${selectedKey}"]`,
+          selector: 'node.selected-node',
           style: {
             'overlay-color': '#10b981',
-            'overlay-opacity': 0.25,
-            'overlay-padding': 6,
+            'overlay-opacity': 0.28,
+            'overlay-padding': 7,
           },
         },
         {
@@ -171,12 +196,11 @@ export function CytoscapeGraphPanel({
             'font-size': 8.5,
             color: '#98a2b3',
             'text-background-color': '#080b0f',
-            'text-background-opacity': 0.8,
+            'text-background-opacity': 0.85,
             'text-background-padding': 2,
           },
         },
         {
-          // Dashed edges for lien-held flows
           selector: 'edge[edgeKind = "lien"]',
           style: {
             width: 2.5,
@@ -187,7 +211,6 @@ export function CytoscapeGraphPanel({
           },
         },
         {
-          // Distinct dotted red vee style for shadow edges
           selector: 'edge[edgeKind = "shadow"]',
           style: {
             width: 3,
@@ -199,16 +222,16 @@ export function CytoscapeGraphPanel({
           },
         },
       ],
-      layout: {
-        name: layoutName,
-        animate: false,
-        padding: 28,
-      },
+      layout: layoutOpts,
     });
+
+    if (selectedKey) {
+      cy.nodes().filter((n) => n.id() === selectedKey).addClass('selected-node');
+    }
 
     cy.on('tap', 'node', (evt) => {
       const d = evt.target.data();
-      onSelectSubject?.({
+      onSelectRef.current?.({
         subjectKey: d.caseId || d.id,
         accountToken: d.id,
         bankHint: d.bank,
@@ -218,7 +241,7 @@ export function CytoscapeGraphPanel({
 
     cy.on('tap', 'edge', (evt) => {
       const d = evt.target.data();
-      onSelectSubject?.({
+      onSelectRef.current?.({
         subjectKey: d.transactionId || d.source,
         accountToken: d.source,
         bankHint: d.sourceBank,
@@ -233,7 +256,51 @@ export function CytoscapeGraphPanel({
         cyRef.current = null;
       }
     };
-  }, [visibleSlice, layoutName, selectedKey]);
+  }, [cyStructureKey]);
+
+  // Update node highlight class strictly in-place without disturbing layout or zoom
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.nodes().removeClass('selected-node');
+    if (selectedKey) {
+      cy.nodes().filter((n) => n.id() === selectedKey).addClass('selected-node');
+    }
+  }, [selectedKey]);
+
+  const handleZoom = (factor) => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const nextZoom = Math.max(0.25, Math.min(3.0, cy.zoom() * factor));
+    cy.zoom({ level: nextZoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+  };
+
+  const handleRotate = (deg) => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    const nodes = cy.nodes();
+    if (nodes.length === 0) return;
+    const rad = (deg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    let cx = 0;
+    let cySum = 0;
+    nodes.forEach((n) => {
+      const p = n.position();
+      cx += p.x;
+      cySum += p.y;
+    });
+    cx /= nodes.length;
+    cySum /= nodes.length;
+    cy.batch(() => {
+      nodes.forEach((n) => {
+        const p = n.position();
+        const dx = p.x - cx;
+        const dy = p.y - cySum;
+        n.position({ x: cx + dx * cos - dy * sin, y: cySum + dx * sin + dy * cos });
+      });
+    });
+  };
 
   const togglePlay = () => {
     if (playing) {
@@ -246,29 +313,77 @@ export function CytoscapeGraphPanel({
 
   return (
     <section className="d2-graph-pane" aria-label="Cross-bank Cytoscape network graph">
-      <div className="d2-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <div className="d2-toolbar" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="soc-section-label" style={{ marginBottom: 0 }}>
-            Cross-Bank Ring Topology ({visibleSlice.nodes.length} nodes &middot; {visibleSlice.edges.length} edges)
+            {graphMode === 'entire'
+              ? 'Entire Bank Network'
+              : graphMode === 'multi'
+                ? `Selected Cases (${checkedCount})`
+                : selectedCaseLabel
+                  ? `Case Network · ${selectedCaseLabel}`
+                  : 'Case Network'}
+            {' '}({visibleSlice.nodes.length} nodes &middot; {visibleSlice.edges.length} edges)
           </span>
-          <span className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
-            SBI=&bull; AXIS=&#9670; IOB=&#9632; | Solid=Settled &middot; Dashed=Lien &middot; Dotted=Shadow &middot; DoubleRing=Honeypot
-          </span>
+          <div style={{ display: 'inline-flex', gap: 4 }}>
+            <button
+              type="button"
+              className={`soc-btn ${graphMode === 'single' ? 'soc-btn--green' : ''}`}
+              onClick={() => onChangeGraphMode?.('single')}
+              title="Show only the active case's ring subgraph"
+            >
+              Active Case
+            </button>
+            <button
+              type="button"
+              className={`soc-btn ${graphMode === 'multi' ? 'soc-btn--green' : ''}`}
+              onClick={() => onChangeGraphMode?.('multi')}
+              title="Show graph for checked cases"
+            >
+              Multi-Case ({checkedCount})
+            </button>
+            <button
+              type="button"
+              className={`soc-btn ${graphMode === 'entire' ? 'soc-btn--amber' : ''}`}
+              onClick={() => onChangeGraphMode?.('entire')}
+              title="View entire bank-scoped network"
+            >
+              Entire Network
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <select className="soc-select" style={{ width: 112 }} value={layoutName} onChange={(e) => setLayoutName(e.target.value)}>
-            <option value="cose">Force (COSE)</option>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+          <select className="soc-select" style={{ width: 118 }} value={layoutName} onChange={(e) => setLayoutName(e.target.value)}>
             <option value="breadthfirst">Layered Tree</option>
             <option value="circle">Circle Ring</option>
+            <option value="cose">Force Static</option>
           </select>
-          <button type="button" className="soc-btn" onClick={() => cyRef.current?.fit?.()}>
+          <button type="button" className="soc-btn" title="Zoom in" onClick={() => handleZoom(1.22)}>
+            Zoom +
+          </button>
+          <button type="button" className="soc-btn" title="Zoom out" onClick={() => handleZoom(0.82)}>
+            Zoom &minus;
+          </button>
+          <button type="button" className="soc-btn" title="Rotate graph counter-clockwise" onClick={() => handleRotate(-15)}>
+            &#8634; 15&deg;
+          </button>
+          <button type="button" className="soc-btn" title="Rotate graph clockwise" onClick={() => handleRotate(15)}>
+            &#8635; 15&deg;
+          </button>
+          <button type="button" className="soc-btn" onClick={() => cyRef.current?.fit?.(undefined, 28)}>
             Fit
           </button>
           <button type="button" className="soc-btn" onClick={onRefresh}>
             Refresh
           </button>
         </div>
+      </div>
+
+      <div style={{ padding: '4px 12px', borderBottom: '1px solid var(--soc-border)', background: 'var(--soc-surface-alt)' }}>
+        <span className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
+          SBI=&bull; AXIS=&#9670; IOB=&#9632; | Solid=Settled &middot; Dashed=Lien &middot; Dotted=Shadow &middot; DoubleRing=Honeypot | Static layout (drag nodes, scroll/buttons to zoom &amp; rotate)
+        </span>
       </div>
 
       {error && (
@@ -282,8 +397,8 @@ export function CytoscapeGraphPanel({
           <LoadingState message="Building cross-bank ring graph from PostgreSQL..." />
         ) : allNodes.length === 0 ? (
           <EmptyState
-            title="No network edges observed yet"
-            detail="Run a multi-hop scenario or manual chain in the Simulator Console to visualize cross-bank rings."
+            title="No network edges for this selection"
+            detail="Select a case from Cases, check multiple cases, or click Entire Network to inspect connected transfers."
           />
         ) : (
           <div ref={containerRef} className="d2-cy-canvas" />

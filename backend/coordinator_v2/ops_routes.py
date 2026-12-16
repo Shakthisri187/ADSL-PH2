@@ -46,6 +46,10 @@ class OpsShareReportRequest(BaseModel):
     portal_notes: str = ""
 
 
+class OpsVerifyViewRequest(BaseModel):
+    hashcode: str
+
+
 def _resolve_token_map() -> Dict[str, Dict[str, Any]]:
     """Best-effort reverse lookup map account_token -> {bank, account_id} across the 3 bank DBs."""
     mapping: Dict[str, Dict[str, Any]] = {}
@@ -80,17 +84,100 @@ def _resolve_token_map() -> Dict[str, Dict[str, Any]]:
     return mapping
 
 
+def _sync_cases_from_held_decisions(c_conn, token_meta: Dict[str, Dict[str, Any]]) -> None:
+    """Ensures held/suspicious live simulator decisions whose accounts exist have corresponding CENTRAL.cases rows."""
+    from learning_review.review_service import compute_priority_metrics
+
+    with c_conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT d.transaction_id, d.sender_token, d.receiver_token, d.source_bank, d.destination_bank,
+                   d.amount, d.meta_prob, d.meta_conformal_label, d.cumulative_chain_score,
+                   d.policy_action, COALESCE(NULLIF(d.predicted_sender_role, 'normal'), d.predicted_receiver_role, 'normal')
+            FROM coordinator_v2_decisions d
+            WHERE d.policy_action IN ('WATCH', 'LIEN', 'HONEYPOT', 'CHALLENGE')
+              AND NOT EXISTS (
+                  SELECT 1 FROM cases c WHERE c.trigger_transaction_id = d.transaction_id OR c.case_id = ('CASE_' || d.transaction_id)
+              )
+            ORDER BY d.created_at DESC
+            LIMIT 80
+            """
+        )
+        rows = cur.fetchall()
+        inserted = False
+        for tid, st, rt, sb, db, amt, mprob, clab, cscore, pact, prole in rows:
+            s_meta = token_meta.get(str(st))
+            if not s_meta:
+                continue
+            r_meta = token_meta.get(str(rt), {})
+            cid = f"CASE_{tid}"
+            metrics = compute_priority_metrics(
+                meta_prob=float(mprob or 0.5),
+                conformal_label=str(clab or "UNCERTAIN"),
+                amount=int(amt or 0),
+                cumulative_chain_score=float(cscore or 0.0),
+            )
+            ev = {
+                "sender_account_id": s_meta.get("account_id"),
+                "receiver_account_id": r_meta.get("account_id"),
+                "source_bank": str(sb).upper(),
+                "destination_bank": str(db).upper(),
+                "meta_prob": round(float(mprob or 0.5), 6),
+                "cumulative_chain_score": round(float(cscore or 0.0), 6),
+            }
+            cur.execute(
+                """
+                INSERT INTO cases (
+                    case_id, subject_token, primary_bank, trigger_transaction_id,
+                    status, disposition, model_confidence, evidence_summary,
+                    uncertainty_score, impact_amount, priority_score,
+                    conformal_label, policy_action, predicted_role
+                ) VALUES (
+                    %s, %s, %s, %s,
+                    'OPEN', 'PENDING_REVIEW', %s, %s::jsonb,
+                    %s, %s, %s,
+                    %s, %s, %s
+                )
+                ON CONFLICT (case_id) DO NOTHING
+                """,
+                (
+                    cid, str(st), str(sb).upper(), str(tid),
+                    round(float(mprob or 0.5), 6), json.dumps(ev),
+                    metrics["uncertainty_score"], int(amt or 0), metrics["priority_score"],
+                    str(clab or "UNCERTAIN"), str(pact or "WATCH"), str(prole or "normal"),
+                ),
+            )
+            inserted = True
+        if inserted:
+            c_conn.commit()
+
+
 @ops_router.get("/overview")
-def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
-    """Returns the 5 Ops KPIs and Cytoscape graph elements + timeline bounds."""
+def get_ops_overview(
+    edge_limit: int = Query(120, ge=10, le=400),
+    bank: Optional[str] = Query(None),
+    x_adsl_bank: Optional[str] = Header(None),
+):
+    """Returns bank-scoped KPIs, cases list, and Cytoscape network graph elements + timeline bounds."""
+    raw_bank = (bank or x_adsl_bank or "").strip().upper()
+    bank_scope = raw_bank if raw_bank in ("SBI", "AXIS", "IOB") else ""
+    target_banks = (bank_scope,) if bank_scope else ("SBI", "AXIS", "IOB")
+
+    token_meta = _resolve_token_map()
     beliefs: Dict[str, Dict[str, Any]] = {}
     cases_by_tok: Dict[str, str] = {}
+    cases_rows: List[tuple] = []
     pending_reviews = 0
     edge_rows: List[tuple] = []
     shadow_rows: List[tuple] = []
     decision_by_tx: Dict[str, Dict[str, Any]] = {}
 
     with get_conn("CENTRAL") as c_conn:
+        try:
+            _sync_cases_from_held_decisions(c_conn, token_meta)
+        except Exception:
+            pass
+
         with c_conn.cursor() as cur:
             cur.execute(
                 """
@@ -106,19 +193,44 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
                     "role": prole or "normal",
                 }
 
-            cur.execute("SELECT COUNT(*) FROM cases WHERE status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')")
+            if bank_scope:
+                cur.execute(
+                    "SELECT COUNT(*) FROM cases WHERE primary_bank = %s AND status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')",
+                    (bank_scope,),
+                )
+            else:
+                cur.execute("SELECT COUNT(*) FROM cases WHERE status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')")
             pending_reviews = int(cur.fetchone()[0] or 0)
 
-            cur.execute(
-                """
-                SELECT subject_token, case_id
-                FROM cases
-                ORDER BY updated_at DESC
-                LIMIT 300
-                """
-            )
-            for stok, cid in cur.fetchall():
-                cases_by_tok.setdefault(str(stok), str(cid))
+            if bank_scope:
+                cur.execute(
+                    """
+                    SELECT case_id, subject_token, primary_bank, trigger_transaction_id,
+                           status, disposition, policy_action, conformal_label,
+                           predicted_role, impact_amount, uncertainty_score, priority_score,
+                           evidence_summary, updated_at
+                    FROM cases
+                    WHERE primary_bank = %s
+                    ORDER BY updated_at DESC
+                    LIMIT 150
+                    """,
+                    (bank_scope,),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT case_id, subject_token, primary_bank, trigger_transaction_id,
+                           status, disposition, policy_action, conformal_label,
+                           predicted_role, impact_amount, uncertainty_score, priority_score,
+                           evidence_summary, updated_at
+                    FROM cases
+                    ORDER BY updated_at DESC
+                    LIMIT 150
+                    """
+                )
+            cases_rows = cur.fetchall()
+            for r in cases_rows:
+                cases_by_tok.setdefault(str(r[1]), str(r[0]))
 
             cur.execute(
                 """
@@ -161,8 +273,7 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
             )
             shadow_rows = cur.fetchall()
 
-    # Gather real active holds, protected funds & honeypot sessions from each bank DB
-    token_meta = _resolve_token_map()
+    # Gather real active holds, protected funds & honeypot sessions from the target bank(s)
     accounts_under_lien_set = set()
     held_tx_ids = set()
     funds_protected_inr = 0
@@ -170,9 +281,9 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
     honeypot_tokens = set()
     held_flow_rows: List[Dict[str, Any]] = []
 
-    for bank in ("SBI", "AXIS", "IOB"):
+    for bname in target_banks:
         try:
-            with get_conn(bank) as b_conn:
+            with get_conn(bname) as b_conn:
                 with b_conn.cursor() as bcur:
                     bcur.execute(
                         """
@@ -184,7 +295,7 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
                     for aid, tid, amt, htype, hst in bcur.fetchall():
                         funds_protected_inr += int(amt or 0)
                         if hst in ("HELD", "HELD_WATCH", "HELD_SHADOW"):
-                            tok = tokenize_account(bank, str(aid))
+                            tok = tokenize_account(bname, str(aid))
                             accounts_under_lien_set.add(tok)
                             held_tx_ids.add(str(tid))
                             if htype == "HONEYPOT" or hst == "HELD_SHADOW":
@@ -229,11 +340,13 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
 
                     bcur.execute("SELECT DISTINCT account_id FROM honeypot_sessions WHERE status = 'HELD_SHADOW'")
                     for (haid,) in bcur.fetchall():
-                        honeypot_tokens.add(tokenize_account(bank, str(haid)))
+                        honeypot_tokens.add(tokenize_account(bname, str(haid)))
         except Exception:
             pass
 
     for tok, info in token_meta.items():
+        if bank_scope and info.get("bank") != bank_scope:
+            continue
         if info.get("is_honeypot_trapped") or info.get("honeypot_illusory_balance", 0) > 0:
             honeypot_tokens.add(tok)
         if info.get("held_balance", 0) > 0:
@@ -359,13 +472,25 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
         )
         G.add_edge(st, rt, risky=True)
 
+    # Scope graph to connected components touching bank_scope (preserves downstream 2nd-hop shadow continuations)
+    if bank_scope:
+        scoped_tokens = set()
+        for comp in nx.weakly_connected_components(G):
+            if any(nodes_map[n]["bank"] == bank_scope for n in comp):
+                scoped_tokens.update(comp)
+        nodes_map = {k: v for k, v in nodes_map.items() if k in scoped_tokens}
+        edges = [e for e in edges if e["source"] in scoped_tokens and e["target"] in scoped_tokens]
+        timestamps = [e["epoch_ms"] for e in edges if e.get("epoch_ms", 0) > 0]
+
     # Sort edges chronologically so time slider replays ring growth smoothly
     edges.sort(key=lambda e: e["epoch_ms"])
 
     active_rings = 0
     for comp in nx.weakly_connected_components(G):
+        if bank_scope and not any(n in nodes_map and nodes_map[n]["bank"] == bank_scope for n in comp):
+            continue
         if len(comp) >= 2 and any(
-            nodes_map[n]["is_honeypot"] or nodes_map[n]["under_lien"] or nodes_map[n]["belief"] >= 0.35
+            n in nodes_map and (nodes_map[n]["is_honeypot"] or nodes_map[n]["under_lien"] or nodes_map[n]["belief"] >= 0.35)
             for n in comp
         ):
             active_rings += 1
@@ -373,7 +498,43 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
     min_ts = min(timestamps) if timestamps else 0
     max_ts = max(timestamps) if timestamps else 0
 
+    undirected = G.to_undirected()
+    cases_list: List[Dict[str, Any]] = []
+    for r in cases_rows:
+        cid, stok, p_bank, trig_tx, cst, disp, pact, clab, prole, imp_amt, unc, prio, ev_raw, u_at = r
+        ev = dict(ev_raw or {})
+        acc_id = ev.get("sender_account_id") or token_meta.get(str(stok), {}).get("account_id")
+        if stok in undirected:
+            # Isolated subgraph up to 2 hops around the subject account for single/multi-case views
+            comp_nodes = set(nx.single_source_shortest_path_length(undirected, stok, cutoff=2).keys())
+        else:
+            comp_nodes = {str(stok)}
+        for e in edges:
+            if e["transaction_id"] == trig_tx:
+                comp_nodes.add(e["source"])
+                comp_nodes.add(e["target"])
+        cases_list.append(
+            {
+                "case_id": cid,
+                "subject_token": str(stok),
+                "account_id": acc_id,
+                "primary_bank": str(p_bank or "SBI").upper(),
+                "trigger_transaction_id": trig_tx,
+                "status": cst,
+                "disposition": disp,
+                "policy_action": pact or "WATCH",
+                "conformal_label": clab or "UNCERTAIN",
+                "predicted_role": prole or "normal",
+                "impact_amount": int(imp_amt or 0),
+                "uncertainty_score": round(float(unc or 0.0), 4),
+                "priority_score": round(float(prio or 0.0), 4),
+                "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else str(u_at),
+                "subgraph_tokens": sorted(comp_nodes),
+            }
+        )
+
     return {
+        "bank_scope": bank_scope or "ALL",
         "kpis": {
             "active_rings": active_rings,
             "accounts_under_lien": len(accounts_under_lien_set),
@@ -381,6 +542,7 @@ def get_ops_overview(edge_limit: int = Query(120, ge=10, le=400)):
             "honeypot_sessions": honeypot_sessions_count,
             "pending_reviews": pending_reviews,
         },
+        "cases": cases_list,
         "graph": {
             "nodes": list(nodes_map.values()),
             "edges": edges,
@@ -420,6 +582,56 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
     ev_sum = dict(case_row[13] or {}) if case_row else {}
     acc_id = ev_sum.get("sender_account_id") or token_meta.get(subj_tok or "", {}).get("account_id")
     trigger_tx = case_row[3] if case_row else (key if key.startswith("TXN_") else None)
+
+    # Resolve arbitrary transaction_id clicked in graph edges when it isn't cases.trigger_transaction_id
+    if not subj_tok and trigger_tx:
+        with get_conn("CENTRAL") as c_conn:
+            with c_conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT sender_token, source_bank FROM cross_bank_edges WHERE transaction_id = %s
+                    UNION ALL
+                    SELECT sender_token, source_bank FROM shadow_edges WHERE transaction_id = %s
+                    LIMIT 1
+                    """,
+                    (trigger_tx, trigger_tx),
+                )
+                erow = cur.fetchone()
+                if erow:
+                    subj_tok, p_bank = str(erow[0]), str(erow[1] or p_bank).upper()
+                    acc_id = acc_id or token_meta.get(subj_tok, {}).get("account_id")
+                    cur.execute(
+                        """
+                        SELECT case_id, subject_token, primary_bank, trigger_transaction_id,
+                               status, disposition, model_confidence, uncertainty_score,
+                               impact_amount, priority_score, conformal_label, policy_action,
+                               predicted_role, evidence_summary, created_at
+                        FROM cases WHERE subject_token = %s ORDER BY updated_at DESC LIMIT 1
+                        """,
+                        (subj_tok,),
+                    )
+                    case_row = cur.fetchone() or case_row
+        if not acc_id:
+            for btry in ((bank_hint.upper(),) if bank_hint else ("SBI", "AXIS", "IOB")):
+                try:
+                    with get_conn(btry) as b_conn:
+                        with b_conn.cursor() as bcur:
+                            bcur.execute(
+                                "SELECT sender_account_id, sender_bank FROM transactions WHERE transaction_id = %s LIMIT 1",
+                                (trigger_tx,),
+                            )
+                            tr = bcur.fetchone()
+                            if tr:
+                                acc_id, p_bank = str(tr[0]), str(tr[1] or btry).upper()
+                                subj_tok = tokenize_account(p_bank, acc_id)
+                                break
+                except Exception:
+                    pass
+
+    if not acc_id and key in token_meta:
+        acc_id = token_meta[key].get("account_id")
+        p_bank = token_meta[key].get("bank", p_bank)
+        subj_tok = key
 
     if not subj_tok and acc_id:
         subj_tok = tokenize_account(p_bank, acc_id)
@@ -808,6 +1020,64 @@ def generate_and_sign_ops_report(
         "signature": sig,
         "verification_hashcode": verification_hashcode,
         "short_hash": short_hash,
+    }
+
+
+@ops_router.post("/reports/{report_id}/verify-view")
+def verify_and_view_ops_report(
+    report_id: str,
+    req: OpsVerifyViewRequest,
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    """Allows Bank Admin to unlock & preview a generated signed dossier using its SHA-256 verification hashcode before/after sharing."""
+    from security_v2.dossier_builder import render_dossier_html, unseal_report_payload
+    from security_v2.ed25519_signer import verify_report
+
+    if x_adsl_role is not None:
+        assert_role_allowed(("bank-admin",), role=x_adsl_role, actor=x_adsl_actor, action="VIEW_OPS_REPORT", resource_type="REPORT", resource_id=report_id)
+
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT report_id, case_id, bank_scope, status, payload, signature_id,
+                       signing_key_id, payload_sha256, shared_to_portal, shared_at
+                FROM reports WHERE report_id = %s
+                """,
+                (report_id,),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise NotFoundError(f"Report {report_id} not found")
+    rid, cid, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at = row
+    try:
+        envelope = unseal_report_payload(stored_payload, req.hashcode, expected_sha256=psha)
+    except ValueError as exc:
+        from adsl_core.errors import AuthorizationError
+        raise AuthorizationError("Invalid verification hashcode — cannot open signed dossier.") from exc
+
+    inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
+    sig_ver = verify_report(report_id=rid, case_id=cid, report_payload=inner_payload)
+    dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
+    short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
+    html_dossier = envelope.get("html_dossier") if isinstance(envelope, dict) else None
+    if not html_dossier and dossier_data:
+        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=bool(sig_ver.get("valid")))
+
+    return {
+        "report_id": rid,
+        "case_id": cid,
+        "bank_scope": bank_scope,
+        "status": rst,
+        "signature_id": sid,
+        "signing_key_id": skid,
+        "short_hash": short_hash,
+        "shared_to_portal": bool(shared),
+        "shared_at": sh_at.isoformat() if sh_at else None,
+        "signature_verification": sig_ver,
+        "dossier_data": dossier_data,
+        "html_dossier": html_dossier,
     }
 
 

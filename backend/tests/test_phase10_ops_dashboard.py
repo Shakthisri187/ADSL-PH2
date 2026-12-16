@@ -163,10 +163,15 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
         assert client.get("/api/ops/overview?edge_limit=50", headers={"X-ADSL-Role": "operator"}).status_code == 403
         assert client.get("/api/ops/overview?edge_limit=50", headers={"X-ADSL-Role": "investigator"}).status_code == 403
 
-        # Verify /api/ops/overview returns the 5 KPIs + Cytoscape nodes/edges
-        ov_res = client.get("/api/ops/overview?edge_limit=200", headers=ba_headers)
+        # Verify /api/ops/overview?bank=SBI returns bank-scoped 5 KPIs, cases list & Cytoscape nodes/edges
+        ov_res = client.get("/api/ops/overview?edge_limit=200&bank=SBI", headers=ba_headers)
         assert ov_res.status_code == 200
         ov = ov_res.json()
+        assert ov["bank_scope"] == "SBI"
+        assert all(c["primary_bank"] == "SBI" for c in ov.get("cases", []))
+        assert any(c["case_id"] == cid for c in ov.get("cases", []))
+        ov_iob = client.get("/api/ops/overview?edge_limit=200&bank=IOB", headers=ba_headers).json()
+        assert all(c["case_id"] != cid for c in ov_iob.get("cases", []))
         for k in ("active_rings", "accounts_under_lien", "funds_protected_inr", "honeypot_sessions", "pending_reviews"):
             assert k in ov["kpis"]
         assert ov["kpis"]["accounts_under_lien"] >= 1
@@ -184,7 +189,7 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
         assert cd["balances"]["held_balance"] >= 30_000
         assert any(h["status"] == "HELD" and h["seconds_remaining"] > 0 for h in cd["lien_holds"])
 
-        # Generate + Ed25519-sign + seal report -> returns verification_hashcode to bank-admin -> share to portal
+        # Generate + Ed25519-sign + seal report -> bank-admin verifies & previews via key -> share to portal
         gen_res = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "Phase 10 test"}, headers=ba_headers)
         assert gen_res.status_code == 200
         rep = gen_res.json()
@@ -192,6 +197,20 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
         sig_ids.append(rep["signature"]["signature_id"])
         assert rep["status"] == "SIGNED"
         assert len(rep["verification_hashcode"]) == 64
+
+        bad_view = client.post(
+            f"/api/ops/reports/{rep['report_id']}/verify-view",
+            json={"hashcode": "0" * 64},
+            headers=ba_headers,
+        )
+        assert bad_view.status_code == 403
+        good_view = client.post(
+            f"/api/ops/reports/{rep['report_id']}/verify-view",
+            json={"hashcode": rep["verification_hashcode"]},
+            headers=ba_headers,
+        )
+        assert good_view.status_code == 200
+        assert "<html" in (good_view.json().get("html_dossier") or "").lower()
 
         ver_res = client.post("/report/verify", json={"report_id": rep["report_id"], "report_payload": rep["report_payload"]}, headers={"X-ADSL-Role": "investigator"})
         assert ver_res.status_code == 200 and ver_res.json()["valid"] is True
