@@ -59,6 +59,7 @@ export function OpsInspectorTabs({
   const [viewedReport, setViewedReport] = useState(null);
   const [revealPromptId, setRevealPromptId] = useState(null);
   const [revealPassword, setRevealPassword] = useState('');
+  const [revealErr, setRevealErr] = useState(null);
   const [revealedKeys, setRevealedKeys] = useState({});
   const [nowMs, setNowMs] = useState(() => Date.now());
   const previewIframeRef = useRef(null);
@@ -274,6 +275,7 @@ export function OpsInspectorTabs({
     if (!revealPassword) return;
     setBusy(true);
     setActionErr(null);
+    setRevealErr(null);
     try {
       const res = await opsApi.revealReportKey(role, repId, revealPassword);
       const ttlMs = (Number(res.ttl_seconds || 15)) * 1000;
@@ -283,9 +285,12 @@ export function OpsInspectorTabs({
         [repId]: { key: res.access_key, expiresAt: Date.now() + ttlMs },
       }));
       setRevealPassword('');
+      setRevealErr(null);
       setRevealPromptId(null);
     } catch (err) {
-      setActionErr(extractError(err));
+      const msg = extractError(err);
+      setRevealErr(msg);
+      setActionErr(msg);
     } finally {
       setBusy(false);
     }
@@ -992,6 +997,7 @@ export function OpsInspectorTabs({
                               onClick={() => {
                                 setRevealPromptId(revealPromptId === rep.report_id ? null : rep.report_id);
                                 setRevealPassword('');
+                                setRevealErr(null);
                               }}
                             >
                               Reveal
@@ -1001,19 +1007,26 @@ export function OpsInspectorTabs({
                       </div>
 
                       {revealPromptId === rep.report_id && !isRevealed && (
-                        <form onSubmit={(e) => handleConfirmRevealKey(e, rep.report_id)} style={{ display: 'flex', gap: 6 }}>
-                          <input
-                            type="password"
-                            className="soc-input soc-input--mono"
-                            placeholder="Re-enter Bank Admin password..."
-                            value={revealPassword}
-                            onChange={(e) => setRevealPassword(e.target.value)}
-                            required
-                          />
-                          <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !revealPassword}>
-                            Confirm (15s)
-                          </button>
-                        </form>
+                        <>
+                          <form onSubmit={(e) => handleConfirmRevealKey(e, rep.report_id)} style={{ display: 'flex', gap: 6 }}>
+                            <input
+                              type="password"
+                              className="soc-input soc-input--mono"
+                              placeholder="Re-enter Bank Admin password..."
+                              value={revealPassword}
+                              onChange={(e) => setRevealPassword(e.target.value)}
+                              required
+                            />
+                            <button type="submit" className="soc-btn soc-btn--green" disabled={busy || !revealPassword}>
+                              Confirm (15s)
+                            </button>
+                          </form>
+                          {revealErr && (
+                            <div style={{ fontSize: 11, color: 'var(--soc-red)', fontFamily: 'var(--soc-font-mono)' }}>
+                              {revealErr}
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
 
