@@ -350,7 +350,7 @@ class UnifiedSimulatorOrchestrator:
             s_acc["balance"] -= amt
             r_acc["balance"] += amt
 
-            tx_id = f"TXN_AUTO_{hashlib.sha1(f'{rid}:{step}'.encode()).hexdigest()[:11].upper()}"
+            tx_id = f"TXN_{hashlib.sha1(f'{rid}:{step}'.encode()).hexdigest()[:11].upper()}"
             dev_ip = "Laptop:172.16.88.4" if is_noise else f"Mobile:103.{rng.randint(10,220)}.1.10"
 
             req = SubmitTransactionRequest(
