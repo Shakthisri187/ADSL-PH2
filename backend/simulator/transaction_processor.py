@@ -56,7 +56,7 @@ class TransactionProcessor:
         sender_bank = sender["bank"]
         receiver_bank = receiver["bank"]
         is_cross_bank = (sender_bank != receiver_bank)
-        tx_id = f"TXN_LIVE_{uuid.uuid4().hex[:12].upper()}"
+        tx_id = f"TXN_{uuid.uuid4().hex[:12].upper()}"
 
         if not is_cross_bank:
             # ── Same-Bank Transaction (Intra-Bank) ────────────────────────────

@@ -179,7 +179,7 @@ def generate_scenario_batch(
             ts = base_time + timedelta(minutes=step * rng.randint(15, 90))
             txs.append(
                 GeneratedRedTx(
-                    transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                    transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                     sender_account_id=s["account_id"],
                     sender_bank=s["bank"],
                     receiver_account_id=r["account_id"],
@@ -207,7 +207,7 @@ def generate_scenario_batch(
             ts = base_time + timedelta(seconds=step * (40 if is_susp else 1800))
             txs.append(
                 GeneratedRedTx(
-                    transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                    transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                     sender_account_id=s["account_id"],
                     sender_bank=s["bank"],
                     receiver_account_id=r["account_id"],
@@ -238,7 +238,7 @@ def generate_scenario_batch(
             t_cur += timedelta(seconds=rng.randint(25, 120))
             txs.append(
                 GeneratedRedTx(
-                    transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                    transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                     sender_account_id=snd["account_id"],
                     sender_bank=snd["bank"],
                     receiver_account_id=hub["account_id"],
@@ -261,7 +261,7 @@ def generate_scenario_batch(
                 t_cur += timedelta(seconds=rng.randint(20, 90))
                 txs.append(
                     GeneratedRedTx(
-                        transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                        transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                         sender_account_id=hub["account_id"],
                         sender_bank=hub["bank"],
                         receiver_account_id=rcv["account_id"],
@@ -290,7 +290,7 @@ def generate_scenario_batch(
             amt = max(5000, int(amt * rng.uniform(0.88, 0.98)))
             txs.append(
                 GeneratedRedTx(
-                    transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                    transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                     sender_account_id=chain[idx]["account_id"],
                     sender_bank=chain[idx]["bank"],
                     receiver_account_id=chain[idx + 1]["account_id"],
@@ -311,7 +311,7 @@ def generate_scenario_batch(
         if scenario_code == "HIGH_CONNECTIVITY_NETWORK" and len(chain) >= 3:
             txs.append(
                 GeneratedRedTx(
-                    transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                    transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                     sender_account_id=chain[-1]["account_id"],
                     sender_bank=chain[-1]["bank"],
                     receiver_account_id=chain[0]["account_id"],
@@ -353,7 +353,7 @@ def generate_scenario_batch(
         s_step, r_step = (s, r) if step < 2 else _pick_pair(prefer_cross=True)
         txs.append(
             GeneratedRedTx(
-                transaction_id=f"TXN_RT_{uuid.uuid4().hex[:10].upper()}",
+                transaction_id=f"TXN_{uuid.uuid4().hex[:12].upper()}",
                 sender_account_id=s_step["account_id"],
                 sender_bank=s_step["bank"],
                 receiver_account_id=r_step["account_id"],

@@ -413,7 +413,7 @@ class AdaptiveAttackerRunner:
 
             # Deterministic transaction ID tied to (run_id, step_idx)
             step_idx += 1
-            tx_id = f"TXN_ATK_{hashlib.sha1(f'{run_id}:{step_idx}'.encode()).hexdigest()[:11].upper()}"
+            tx_id = f"TXN_{hashlib.sha1(f'{run_id}:{step_idx}'.encode()).hexdigest()[:11].upper()}"
             fsm_state = "HOP_SUBMITTED"
 
             req = SubmitTransactionRequest(

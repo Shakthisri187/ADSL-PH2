@@ -111,7 +111,7 @@ export function LiveFeedPanel({
                     onClick={() => onSelectTx?.(row.transaction_id)}
                   >
                     <td className="soc-mono" style={{ color: 'var(--soc-text)' }}>
-                      <div>{String(row.transaction_id || '').replace(/^TXN_AUTO_/, 'TXN_')}</div>
+                      <div>{String(row.transaction_id || '').replace(/^TXN_(?:AUTO|SIM|ATK|RT|LIVE|MAN|SCEN|MIXED)_/, 'TXN_')}</div>
                       <div style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
                         {row.created_at ? row.created_at.slice(11, 19) : ''}
                       </div>

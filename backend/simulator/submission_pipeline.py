@@ -201,7 +201,7 @@ class UnifiedSubmissionPipeline:
             raise ValidationError("Sender and receiver accounts must differ")
 
         tx_ts = (req.tx_timestamp or datetime.now(timezone.utc).replace(tzinfo=None)).replace(microsecond=0)
-        tx_id = req.transaction_id or f"TXN_SIM_{uuid.uuid4().hex[:12].upper()}"
+        tx_id = req.transaction_id or f"TXN_{uuid.uuid4().hex[:12].upper()}"
         req_with_id = req.model_copy(update={"transaction_id": tx_id, "tx_timestamp": tx_ts})
 
         # Step 1: RECEIVED — enforce LIEN/WATCH blocking or HONEYPOT shadow routing

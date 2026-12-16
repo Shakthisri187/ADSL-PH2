@@ -92,7 +92,7 @@ export function TransactionDetailDrawer({ transactionId, onClose, onActionComple
   return (
     <SideDrawer
       open={Boolean(transactionId)}
-      title={String(transactionId || '').replace(/^TXN_AUTO_/, 'TXN_')}
+      title={String(transactionId || '').replace(/^TXN_(?:AUTO|SIM|ATK|RT|LIVE|MAN|SCEN|MIXED)_/, 'TXN_')}
       subtitle={detail ? `${detail.source_bank} -> ${detail.destination_bank} | INR ${Number(detail.amount || 0).toLocaleString()}` : ''}
       headerExtra={
         detail ? (

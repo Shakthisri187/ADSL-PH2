@@ -54,7 +54,7 @@ class BalanceManager:
         Handles both same-bank (intra-bank) and cross-bank (inter-bank) operations safely.
         """
         is_cross_bank = (sender_bank != receiver_bank)
-        tx_id = f"TXN_LIVE_{uuid.uuid4().hex[:12].upper()}"
+        tx_id = f"TXN_{uuid.uuid4().hex[:12].upper()}"
 
         if not is_cross_bank:
             # ── 1. Same-Bank Transfer (Single Database Transaction) ───────────
