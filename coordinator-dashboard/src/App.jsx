@@ -166,7 +166,7 @@ function PortalWorkspace({ session, onLogout }) {
                 }}
               />
             )}
-            <span>Notifications ({notifications.length})</span>
+            <span>Notifications</span>
           </button>
           <button type="button" className="soc-btn soc-btn--red" onClick={onLogout}>
             Sign Out
