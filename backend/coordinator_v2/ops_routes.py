@@ -509,7 +509,7 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                             "status": rst,
                             "signature_id": sid,
                             "signing_key_id": skid,
-                            "payload_sha256": psha,
+                            "short_hash": (f"{psha[:4]}…{psha[-4:]}" if psha else None),
                             "model_version_hashes": dict(mvh or {}),
                             "shared_to_portal": bool(shared),
                             "shared_at": sh_at.isoformat() if sh_at else None,
@@ -706,11 +706,16 @@ def generate_and_sign_ops_report(
     x_adsl_actor: Optional[str] = Header(None),
 ):
     """Generates a forensic dossier for a case/account, renders PDF bytes, and signs it with Ed25519."""
-    if x_adsl_role is not None:
-        assert_role_allowed(("operator", "bank-admin", "top-authority"), role=x_adsl_role, actor=x_adsl_actor, action="GENERATE_SIGNED_REPORT", resource_type="REPORT", resource_id=req.case_id or req.account_token or "NEW")
-
     from investigations.pdf_generator import render_forensic_pdf_bytes
+    from security_v2.dossier_builder import (
+        build_case_dossier_data,
+        render_dossier_html,
+        seal_report_payload,
+    )
     from security_v2.ed25519_signer import sign_report
+
+    if x_adsl_role is not None:
+        assert_role_allowed(("bank-admin",), role=x_adsl_role, actor=x_adsl_actor, action="GENERATE_SIGNED_REPORT", resource_type="REPORT", resource_id=req.case_id or req.account_token or "NEW")
 
     lookup_key = req.case_id or req.transaction_id or req.account_token or req.account_id
     if not lookup_key:
@@ -737,64 +742,27 @@ def generate_and_sign_ops_report(
 
     report_id = f"REPV2_{uuid.uuid4().hex[:10].upper()}"
     gen_ts = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
-    belief = detail.get("belief") or {}
+    dossier_data = build_case_dossier_data(
+        case_id=eff_case_id,
+        subject_token=eff_tok,
+        primary_bank=eff_bank,
+        account_id=detail.get("account_id"),
+        operator_notes=req.notes,
+        version=1,
+    )
+    report_payload: Dict[str, Any] = {
+        "generated_at": gen_ts,
+        "operator_notes": req.notes,
+        "subject_token": eff_tok,
+        "primary_bank": eff_bank,
+        "dossier_data": dossier_data,
+    }
     report_struct: Dict[str, Any] = {
         "report_id": report_id,
         "version": 1,
         "case_id": eff_case_id,
         "status": "SIGNED",
-        "report_payload": {
-            "generated_at": gen_ts,
-            "operator_notes": req.notes,
-            "subject_token": eff_tok,
-            "primary_bank": eff_bank,
-            "sections": {
-                "1_case_identification_and_status": {
-                    "case_id": eff_case_id,
-                    "investigation_status": (case_obj or {}).get("status", "OPEN"),
-                    "audit_status": "ED25519_SIGNED",
-                    "trigger_source": "ADSL_OPS_CONSOLE",
-                    "trigger_transaction_id": (case_obj or {}).get("trigger_transaction_id") or req.transaction_id,
-                    "iteration_count": 1,
-                },
-                "2_executive_summary": {
-                    "verified_classification_notice": (
-                        f"Policy={(case_obj or {}).get('policy_action', 'WATCH')}, "
-                        f"Belief={float(belief.get('belief', 0.05)):.3f} (conf={float(belief.get('confidence', 0.0)):.3f})"
-                    ),
-                    "ai_assisted_summary": req.notes or "Consortium ops forensic snapshot signed for portal verification.",
-                    "suspicion_tier": (case_obj or {}).get("conformal_label", "UNCERTAIN"),
-                },
-                "3_suspicious_account_information": {
-                    "account_id": eff_tok,
-                    "masked_account_id": eff_tok,
-                    "bank": eff_bank,
-                    "account_type": "TOKENIZED",
-                    "account_classification": str(belief.get("predicted_role", "normal")).upper(),
-                    "account_status": (case_obj or {}).get("disposition", "PENDING_REVIEW"),
-                    "current_balance_inr": (detail.get("balances") or {}).get("real_available_balance", 0),
-                    "stored_behaviour_risk_score": round(float(belief.get("belief", 0.05)) * 100.0, 2),
-                    "stored_behaviour_risk_level": (case_obj or {}).get("conformal_label", "UNCERTAIN"),
-                },
-                "4_transaction_timeline": [],
-                "5_incoming_and_outgoing_patterns": {
-                    "verified_metrics": {"lien_holds_count": len(detail.get("lien_holds", [])), "honeypot_sessions_count": len(detail.get("honeypot_sessions", []))},
-                    "ai_interpretation": {"summary": f"Protected holds inspected: {len(detail.get('lien_holds', []))}"},
-                },
-                "6_graph_relationships_and_connections": {
-                    "verified_graph_metrics": {"subgraph_node_count": 1, "subgraph_edge_count": len(detail.get("lien_holds", [])), "connected_accounts_masked": [eff_tok]},
-                    "ai_interpretation": {"summary": "Cross-bank ring telemetry preserved under tokenized IDs."},
-                },
-                "7_existing_xgboost_findings": {"max_xgboost_risk_score": round(float((case_obj or {}).get("model_confidence", 0.0)) * 100.0, 2), "max_combined_risk_score": round(float(belief.get("belief", 0.05)) * 100.0, 2), "assessments": []},
-                "8_existing_gatv2_findings": {"classification": belief.get("predicted_role", "normal"), "mule_probability": float(belief.get("belief", 0.05)), "gnn_risk_score": round(float(belief.get("belief", 0.05)) * 100.0, 2), "network_pattern": "OPS_RING_SNAPSHOT"},
-                "9_q_learning_investigation_path": {"primary_rl_action": (case_obj or {}).get("policy_action", "WATCH"), "decisions": []},
-                "10_historical_investigation_similarities": {"disclaimer": "Contextual pattern match only.", "similar_cases": []},
-                "11_evidence_supporting_suspicion": {"key_evidence_points": [f"Active/resolved holds: {len(detail.get('lien_holds', []))}", f"Honeypot sessions: {len(detail.get('honeypot_sessions', []))}"]},
-                "12_evidence_gaps_and_conflicts": {"audit_status": "VERIFIED", "audit_notes": "Signed by ADSL Ops Console.", "conflicting_findings": [], "missing_information": [], "unsupported_claims": []},
-                "13_suggested_next_steps": {"recommended_next_step": "Review in Evidence Portal with Ed25519 verification."},
-                "14_human_review_and_approval_status": {"human_review_status": (case_obj or {}).get("disposition", "PENDING_REVIEW"), "report_approval_status": "SIGNED"},
-            },
-        },
+        "report_payload": report_payload,
     }
 
     pdf_bytes = render_forensic_pdf_bytes(report_struct)
@@ -805,26 +773,53 @@ def generate_and_sign_ops_report(
                 INSERT INTO reports (report_id, case_id, bank_scope, version, status, payload)
                 VALUES (%s, %s, %s, 1, 'SIGNED', %s::jsonb)
                 """,
-                (report_id, eff_case_id, eff_bank, json.dumps(report_struct["report_payload"], default=str)),
+                (report_id, eff_case_id, eff_bank, json.dumps(report_payload, default=str)),
             )
         c_conn.commit()
 
     sig = sign_report(
         report_id=report_id,
         case_id=eff_case_id,
-        report_payload=report_struct["report_payload"],
+        report_payload=report_payload,
         pdf_bytes=pdf_bytes,
-        signer_actor=x_adsl_actor or get_current_actor("OPS_CONSOLE"),
-        signer_role=x_adsl_role or get_current_role("operator"),
+        signer_actor=x_adsl_actor or get_current_actor("BANK_ADMIN"),
+        signer_role=x_adsl_role or get_current_role("bank-admin"),
     )
+    verification_hashcode = str(sig["payload_sha256"])
+    short_hash = f"{verification_hashcode[:4]}…{verification_hashcode[-4:]}"
+    html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=True)
+    sealed_envelope = seal_report_payload(
+        {"report_payload": report_payload, "html_dossier": html_dossier},
+        verification_hashcode,
+        case_id=eff_case_id,
+        bank_scope=eff_bank,
+        version=1,
+    )
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute("UPDATE reports SET payload = %s::jsonb WHERE report_id = %s", (json.dumps(sealed_envelope), report_id))
+        c_conn.commit()
 
     return {
         "report_id": report_id,
         "case_id": eff_case_id,
         "status": "SIGNED",
-        "report_payload": report_struct["report_payload"],
+        "report_payload": report_payload,
         "signature": sig,
+        "verification_hashcode": verification_hashcode,
+        "short_hash": short_hash,
     }
+
+
+@ops_router.get("/evidence-requests")
+def list_ops_evidence_requests(bank: Optional[str] = Query(None), limit: int = Query(30, ge=1, le=100)):
+    """Lists investigator evidence requests for Bank Admin response inside Ops Console."""
+    from security_v2.evidence_workflow import list_evidence_requests
+    reqs = list_evidence_requests(limit=limit)
+    if bank and bank.strip().upper() in ("SBI", "AXIS", "IOB"):
+        b = bank.strip().upper()
+        reqs = [r for r in reqs if str(r.get("target_bank") or "").upper() == b]
+    return {"count": len(reqs), "requests": reqs}
 
 
 @ops_router.post("/reports/{report_id}/share")
@@ -834,23 +829,23 @@ def share_report_to_portal(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    """Publishes an Ed25519-signed forensic report to the Evidence Portal & logs the action."""
+    """Publishes an Ed25519-signed sealed forensic report to the Evidence Portal (requires hashcode in portal)."""
     if x_adsl_role is not None:
-        assert_role_allowed(("operator", "bank-admin", "top-authority"), role=x_adsl_role, actor=x_adsl_actor, action="SHARE_REPORT_TO_PORTAL", resource_type="REPORT", resource_id=report_id)
+        assert_role_allowed(("bank-admin",), role=x_adsl_role, actor=x_adsl_actor, action="SHARE_REPORT_TO_PORTAL", resource_type="REPORT", resource_id=report_id)
 
-    eff_actor = req.shared_by or x_adsl_actor or get_current_actor("OPS_OPERATOR")
-    eff_role = x_adsl_role or get_current_role("operator")
+    eff_actor = req.shared_by or x_adsl_actor or get_current_actor("BANK_ADMIN")
+    eff_role = x_adsl_role or get_current_role("bank-admin")
 
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
-                "SELECT case_id, bank_scope, signature_id, status FROM reports WHERE report_id = %s",
+                "SELECT case_id, bank_scope, signature_id, payload_sha256, status FROM reports WHERE report_id = %s",
                 (report_id,),
             )
             r = cur.fetchone()
             if not r:
                 raise NotFoundError(f"Report {report_id} not found")
-            case_id, bank_scope, sig_id, _status = r
+            case_id, bank_scope, sig_id, psha, _status = r
             if not sig_id:
                 raise ValidationError(f"Report {report_id} must be Ed25519-signed before sharing to the portal")
 
@@ -887,4 +882,6 @@ def share_report_to_portal(
         "shared_by": eff_actor,
         "shared_at": shared_at.isoformat() if hasattr(shared_at, "isoformat") else str(shared_at),
         "signature_id": sig_id,
+        "verification_hashcode": psha,
+        "short_hash": f"{psha[:4]}…{psha[-4:]}" if psha else "",
     }

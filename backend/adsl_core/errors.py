@@ -39,6 +39,11 @@ class NotFoundError(ADSLError):
         super().__init__(message, code="NOT_FOUND", status_code=404, details=details)
 
 
+class AuthenticationError(ADSLError):
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
+        super().__init__(message, code="UNAUTHORIZED", status_code=401, details=details)
+
+
 class AuthorizationError(ADSLError):
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
         super().__init__(message, code="FORBIDDEN", status_code=403, details=details)

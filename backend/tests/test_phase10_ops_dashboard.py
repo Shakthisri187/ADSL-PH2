@@ -152,8 +152,19 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
             predicted_role="unwitting",
         )
 
+        # Enforce strictly bank-admin login and Ops API RBAC
+        assert client.post("/api/auth/login", json={"username": "investigator", "password": "adsl-inv-2026", "dashboard": "ops"}).status_code == 403
+        assert client.post("/api/auth/login", json={"username": "operator", "password": "adsl-op-2026", "dashboard": "ops"}).status_code == 403
+        login_res = client.post("/api/auth/login", json={"username": "bank-admin", "password": "adsl-bank-2026", "dashboard": "ops", "bank_scope": "SBI"})
+        assert login_res.status_code == 200
+        ba_headers = {"Authorization": f"Bearer {login_res.json()['token']}"}
+
+        # Non-bank-admin callers must be rejected from Ops routes
+        assert client.get("/api/ops/overview?edge_limit=50", headers={"X-ADSL-Role": "operator"}).status_code == 403
+        assert client.get("/api/ops/overview?edge_limit=50", headers={"X-ADSL-Role": "investigator"}).status_code == 403
+
         # Verify /api/ops/overview returns the 5 KPIs + Cytoscape nodes/edges
-        ov_res = client.get("/api/ops/overview?edge_limit=200", headers={"X-ADSL-Role": "operator"})
+        ov_res = client.get("/api/ops/overview?edge_limit=200", headers=ba_headers)
         assert ov_res.status_code == 200
         ov = ov_res.json()
         for k in ("active_rings", "accounts_under_lien", "funds_protected_inr", "honeypot_sessions", "pending_reviews"):
@@ -167,19 +178,20 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
         assert any(e["transaction_id"] == tx_shad and e["is_shadow"] is True for e in edges)
 
         # Verify /api/ops/cases/{cid} exposes funds in lien, expiry timer & honeypot status
-        cd_res = client.get(f"/api/ops/cases/{cid}", headers={"X-ADSL-Role": "operator"})
+        cd_res = client.get(f"/api/ops/cases/{cid}", headers=ba_headers)
         assert cd_res.status_code == 200
         cd = cd_res.json()
         assert cd["balances"]["held_balance"] >= 30_000
         assert any(h["status"] == "HELD" and h["seconds_remaining"] > 0 for h in cd["lien_holds"])
 
-        # Generate + Ed25519-sign report -> verify -> share to portal
-        gen_res = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "Phase 10 test"}, headers={"X-ADSL-Role": "operator"})
+        # Generate + Ed25519-sign + seal report -> returns verification_hashcode to bank-admin -> share to portal
+        gen_res = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "Phase 10 test"}, headers=ba_headers)
         assert gen_res.status_code == 200
         rep = gen_res.json()
         report_ids.append(rep["report_id"])
         sig_ids.append(rep["signature"]["signature_id"])
         assert rep["status"] == "SIGNED"
+        assert len(rep["verification_hashcode"]) == 64
 
         ver_res = client.post("/report/verify", json={"report_id": rep["report_id"], "report_payload": rep["report_payload"]}, headers={"X-ADSL-Role": "investigator"})
         assert ver_res.status_code == 200 and ver_res.json()["valid"] is True
@@ -191,11 +203,11 @@ def test_ops_overview_graph_and_case_detail_lifecycle():
             headers={"X-ADSL-Role": "investigator"},
         ).status_code == 403
 
-        # Operator shares cleanly to Evidence Portal
+        # Bank-admin shares cleanly to Evidence Portal
         sh_res = client.post(
             f"/api/ops/reports/{rep['report_id']}/share",
             json={"portal_notes": "Shared in Phase 10"},
-            headers={"X-ADSL-Role": "operator"},
+            headers=ba_headers,
         )
         assert sh_res.status_code == 200
         assert sh_res.json()["shared_to_portal"] is True
@@ -208,7 +220,7 @@ def test_ops_learning_progress_and_frontend_bundle():
     import risk_api
 
     client = TestClient(risk_api.app)
-    lp_res = client.get("/api/ops/learning-progress", headers={"X-ADSL-Role": "operator"})
+    lp_res = client.get("/api/ops/learning-progress", headers={"X-ADSL-Role": "bank-admin"})
     assert lp_res.status_code == 200
     lp = lp_res.json()
     for key in ("reward_series", "shadow_accuracy", "bank_comparison", "all_models", "drift_runs", "policy_status"):
@@ -228,4 +240,5 @@ def test_ops_learning_progress_and_frontend_bundle():
     with open(os.path.join(ROOT_DIR, "risk-dashboard", "src", "App.jsx"), "r", encoding="utf-8") as f:
         app_src = f.read()
     assert "@adsl/ui" in app_src
-    assert "Which networks are dangerous and what did we do?" in app_src
+    assert "SocLoginGate" in app_src
+    assert "Which networks are dangerous and what did we do?" not in app_src

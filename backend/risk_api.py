@@ -104,8 +104,10 @@ except Exception as _inv_v2_err:
     _logger.warning("Could not register investigations_v2_router", extra={"extra_fields": {"error": str(_inv_v2_err)}})
 
 try:
+    from security_v2.auth_routes import auth_router
     from security_v2.api_routes import security_router, report_verify_router
     from security_v2.portal_routes import portal_router
+    app.include_router(auth_router)
     app.include_router(security_router)
     app.include_router(report_verify_router)
     app.include_router(portal_router)

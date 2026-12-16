@@ -91,8 +91,15 @@ def test_dashboard_snapshot_and_drawer_detail():
             )
         )
 
+        # 0. Simulator login gate (operator allowed, investigator rejected)
+        bad_login = client.post("/api/auth/login", json={"username": "investigator", "password": os.environ.get("ADSL_INVESTIGATOR_PASSWORD", "adsl-inv-2026"), "dashboard": "simulator"})
+        assert bad_login.status_code == 403
+        op_login = client.post("/api/auth/login", json={"username": "operator", "password": os.environ.get("ADSL_OPERATOR_PASSWORD", "adsl-op-2026"), "dashboard": "simulator"})
+        assert op_login.status_code == 200
+        op_hdrs = {"Authorization": f"Bearer {op_login.json()['token']}"}
+
         # 1. Dashboard KPIs & feed
-        dash_res = client.get("/api/simulator/v2/dashboard?limit=20", headers={"X-ADSL-Role": "operator"})
+        dash_res = client.get("/api/simulator/v2/dashboard?limit=20", headers=op_hdrs)
         assert dash_res.status_code == 200
         dash = dash_res.json()
         for key in ("txns_per_sec", "pct_allowed", "pct_held", "avg_latency_ms", "funds_in_lien_inr", "active_holds_count"):
@@ -173,4 +180,5 @@ def test_shared_ui_package_and_three_app_wiring():
     with open(os.path.join(ROOT_DIR, "frontend", "src", "App.jsx"), "r", encoding="utf-8") as f:
         app_txt = f.read()
     assert "@adsl/ui" in app_txt
-    assert "What is happening?" in app_txt
+    assert "SocLoginGate" in app_txt
+    assert "What is happening?" not in app_txt

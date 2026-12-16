@@ -218,12 +218,14 @@ def test_watch_credit_with_lien_exposure_cap_and_timeout_refund():
             from safety_layer import ensure_bank_suspense_account
             ensure_bank_suspense_account(cur, "SBI")
         c.commit()
+    t0 = datetime(2026, 12, 14, 12, 0, 0)
+    # Flush any pre-existing expired holds in shared DB so susp_before delta isolates only rec1 & rec2
+    CONTROL_SERVICE.expire_due_holds(bank="SBI", as_of_ts=t0 + timedelta(seconds=300), actor="SYSTEM_TIMEOUT")
     susp_before = _get_bal("SBI", susp_sbi)[0]
 
     pipe = UnifiedSubmissionPipeline(
         scoring_callback=lambda _p: DecisionOutcome(decision="WATCH", model_version="p4-watch-test")
     )
-    t0 = datetime(2026, 12, 14, 12, 0, 0)
 
     try:
         # 1. WATCH places credit-with-lien: receiver sees 35k+5k=40k displayed, but real spendable remains 5k

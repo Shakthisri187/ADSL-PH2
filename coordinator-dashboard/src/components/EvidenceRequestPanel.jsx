@@ -13,14 +13,12 @@ export function EvidenceRequestPanel({ role, adminBank, selectedCase, requests =
   const [targetBank, setTargetBank] = useState(selectedCase?.primary_bank || 'SBI');
   const [evidenceType, setEvidenceType] = useState(EVIDENCE_TYPES[0]);
   const [questionNotes, setQuestionNotes] = useState('');
-  const [answerNotesById, setAnswerNotesById] = useState({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [msg, setMsg] = useState(null);
 
   const effBank = selectedCase?.primary_bank || targetBank;
   const isInvestigator = role === 'investigator';
-  const isBankAdmin = role === 'bank-admin';
 
   const handleAsk = async (e) => {
     e.preventDefault();
@@ -41,25 +39,6 @@ export function EvidenceRequestPanel({ role, adminBank, selectedCase, requests =
       });
       setMsg(`Submitted ${res.request_id} to ${res.target_bank} bank-admin.`);
       setQuestionNotes('');
-      onChanged?.();
-    } catch (error) {
-      setErr(extractPortalError(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAnswer = async (reqItem) => {
-    setBusy(true);
-    setErr(null);
-    setMsg(null);
-    try {
-      const notes = answerNotesById[reqItem.request_id] || `Bank-admin verified and attached signed evidence bundle for ${reqItem.request_id}.`;
-      const res = await portalApi.answerEvidenceRequest(role, adminBank, reqItem.request_id, {
-        answer_notes: notes,
-        status: 'FULFILLED',
-      });
-      setMsg(`Fulfilled ${res.request_id} & signed ${res.signature?.signature_id}`);
       onChanged?.();
     } catch (error) {
       setErr(extractPortalError(error));
@@ -140,7 +119,6 @@ export function EvidenceRequestPanel({ role, adminBank, selectedCase, requests =
           ) : (
             requests.map((r) => {
               const toneAction = r.status === 'FULFILLED' ? 'SETTLED' : r.status === 'REJECTED' ? 'LIEN' : 'WATCH';
-              const canAnswer = isBankAdmin && r.status === 'PENDING';
               return (
                 <div
                   key={r.request_id}
@@ -166,25 +144,6 @@ export function EvidenceRequestPanel({ role, adminBank, selectedCase, requests =
                   {r.status === 'FULFILLED' && (
                     <div style={{ fontSize: 11.5, color: 'var(--soc-green)' }}>
                       A ({r.answered_by}): {r.answer_notes}
-                    </div>
-                  )}
-
-                  {canAnswer && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 4 }}>
-                      <input
-                        className="soc-input"
-                        placeholder={`Bank-admin (${adminBank}) answer note...`}
-                        value={answerNotesById[r.request_id] || ''}
-                        onChange={(e) => setAnswerNotesById((prev) => ({ ...prev, [r.request_id]: e.target.value }))}
-                      />
-                      <button
-                        type="button"
-                        className="soc-btn soc-btn--amber"
-                        disabled={busy}
-                        onClick={() => handleAnswer(r)}
-                      >
-                        Answer &amp; Sign Bundle ({adminBank})
-                      </button>
                     </div>
                   )}
                 </div>

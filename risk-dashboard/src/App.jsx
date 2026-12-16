@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { SocShell } from '@adsl/ui';
-import { extractError, opsApi } from './api/opsApi.js';
+import { SocLoginGate, SocShell, clearStoredSession, getStoredSession } from '@adsl/ui';
+import { extractError, opsApi, setOpsSession } from './api/opsApi.js';
 import { CytoscapeGraphPanel } from './components/CytoscapeGraphPanel.jsx';
 import { LearningProgressStrip } from './components/LearningProgressStrip.jsx';
 import { OpsInspectorTabs } from './components/OpsInspectorTabs.jsx';
 import { SettingsDrawer } from './components/SettingsDrawer.jsx';
 
-const ROLES = ['operator', 'bank-admin', 'investigator', 'top-authority'];
-
-export default function App() {
-  const [role, setRole] = useState('operator');
+function OpsWorkspace({ session, onLogout }) {
+  const role = session.role;
+  const bankScope = session.bank_scope || 'SBI';
   const [overview, setOverview] = useState(null);
   const [learning, setLearning] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -105,27 +104,19 @@ export default function App() {
   return (
     <SocShell
       title="ADSL Ops Console"
-      question="Which networks are dangerous and what did we do?"
       streamStatus={error ? 'error' : 'connected'}
       streamLabel={error ? 'API ERROR' : 'LIVE OPS'}
       kpis={kpis}
       rightSlot={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <select
-            className="soc-select soc-mono"
-            style={{ width: 138 }}
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            aria-label="Active operator role"
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                Role: {r}
-              </option>
-            ))}
-          </select>
+          <span className="soc-chip soc-chip--green soc-mono">
+            BANK-ADMIN &middot; {bankScope}
+          </span>
           <button type="button" className="soc-btn" onClick={() => setSettingsOpen(true)}>
             Settings
+          </button>
+          <button type="button" className="soc-btn soc-btn--red" onClick={onLogout}>
+            Sign Out
           </button>
         </div>
       }
@@ -143,6 +134,7 @@ export default function App() {
 
           <OpsInspectorTabs
             role={role}
+            bankScope={bankScope}
             selection={selection}
             caseDetail={caseDetail}
             caseLoading={caseLoading}
@@ -164,4 +156,39 @@ export default function App() {
       />
     </SocShell>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState(() => {
+    const s = getStoredSession('ops');
+    if (s) setOpsSession(s);
+    return s;
+  });
+
+  const handleAuth = (sess) => {
+    setOpsSession(sess);
+    setSession(sess);
+  };
+
+  const handleLogout = () => {
+    clearStoredSession('ops');
+    setOpsSession(null);
+    setSession(null);
+  };
+
+  if (!session) {
+    return (
+      <SocLoginGate
+        title="ADSL Ops Console"
+        dashboard="ops"
+        allowedRoleLabel="Bank Admin Only"
+        defaultUsername="bank-admin"
+        showBankSelect
+        credentialHint="Bank Admin login: bank-admin / adsl-bank-2026 (or sbi-admin, axis-admin, iob-admin)"
+        onAuthenticated={handleAuth}
+      />
+    );
+  }
+
+  return <OpsWorkspace session={session} onLogout={handleLogout} />;
 }

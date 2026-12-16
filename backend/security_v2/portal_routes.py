@@ -10,17 +10,24 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Header, Query
+from fastapi.responses import Response
+from pydantic import BaseModel
 
 from adsl_core.audit import append_audit_log
 from adsl_core.db import get_conn
-from adsl_core.errors import NotFoundError
-from adsl_core.rbac import assert_role_allowed
+from adsl_core.errors import AuthorizationError, NotFoundError
+from adsl_core.rbac import assert_role_allowed, get_current_actor, get_current_role
 from adsl_core.signing import tokenize_account
 
+from .dossier_builder import render_dossier_html, unseal_report_payload
 from .ed25519_signer import verify_artifact_signature, verify_report
 from .evidence_workflow import list_evidence_requests
 
 portal_router = APIRouter(prefix="/api/portal", tags=["Evidence Portal (Phase 11)"])
+
+
+class UnlockReportRequest(BaseModel):
+    hashcode: str
 
 
 def _safe_reverse_account_lookup(bank: str, target_token: str) -> Optional[str]:
@@ -44,15 +51,17 @@ def get_portal_notifications(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    if x_adsl_role is not None:
-        assert_role_allowed(
-            ("operator", "bank-admin", "investigator", "top-authority"),
-            role=x_adsl_role,
-            actor=x_adsl_actor,
-            action="VIEW_PORTAL_NOTIFICATIONS",
-            resource_type="PORTAL",
-            resource_id="notifications",
-        )
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="VIEW_PORTAL_NOTIFICATIONS",
+        resource_type="PORTAL",
+        resource_id="notifications",
+        require_explicit_role=True,
+    )
     portal_actions = (
         "REPORT_SHARED_TO_PORTAL",
         "EVIDENCE_REQUEST_CREATED",
@@ -99,16 +108,18 @@ def list_portal_cases(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    role = "system"
-    if x_adsl_role is not None:
-        role = assert_role_allowed(
-            ("operator", "bank-admin", "investigator", "top-authority"),
-            role=x_adsl_role,
-            actor=x_adsl_actor,
-            action="LIST_PORTAL_CASES",
-            resource_type="PORTAL",
-            resource_id="cases",
-        )
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    role = assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="LIST_PORTAL_CASES",
+        resource_type="PORTAL",
+        resource_id="cases",
+        bank_scope=(bank.upper() if bank else "CONSORTIUM"),
+        require_explicit_role=True,
+    )
 
     where = ["1=1"]
     params: list[Any] = []
@@ -184,10 +195,10 @@ def list_portal_cases(
             )
             notif_count = int(cur.fetchone()[0] or 0)
 
-    if x_adsl_role is not None:
+    if role:
         try:
             append_audit_log(
-                actor=x_adsl_actor or f"ROLE_{role.upper()}",
+                actor=eff_actor,
                 actor_role=role,
                 action="PORTAL_CASES_VIEWED",
                 resource_type="PORTAL",
@@ -216,16 +227,17 @@ def get_portal_dossier(
     x_adsl_role: Optional[str] = Header(None),
     x_adsl_actor: Optional[str] = Header(None),
 ):
-    role = "system"
-    if x_adsl_role is not None:
-        role = assert_role_allowed(
-            ("operator", "bank-admin", "investigator", "top-authority"),
-            role=x_adsl_role,
-            actor=x_adsl_actor,
-            action="VIEW_PORTAL_DOSSIER",
-            resource_type="PORTAL_DOSSIER",
-            resource_id=case_id,
-        )
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    role = assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="VIEW_PORTAL_DOSSIER",
+        resource_type="PORTAL_DOSSIER",
+        resource_id=case_id,
+        require_explicit_role=True,
+    )
 
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
@@ -423,29 +435,24 @@ def get_portal_dossier(
                 }
             )
 
+    # Reports stay LOCKED and unverified until investigator supplies the verification hashcode key
     reports_out: List[Dict[str, Any]] = []
     for rr in rep_rows:
-        rid, rst, rpayload, sid, skid, psha, mvh, shared, sh_at, sh_by, cat = rr
-        sig_ver = None
-        if sid:
-            try:
-                sig_ver = verify_report(report_id=rid, case_id=case_id)
-            except Exception as exc:
-                sig_ver = {"valid": False, "error": str(exc)}
+        rid, rst, _rpayload, sid, skid, _psha, _mvh, shared, sh_at, sh_by, cat = rr
         reports_out.append(
             {
                 "report_id": rid,
                 "status": rst,
-                "report_payload": dict(rpayload or {}),
+                "locked": True,
+                "unlocked": False,
+                "requires_hashcode": True,
                 "signature_id": sid,
                 "signing_key_id": skid,
-                "payload_sha256": psha,
-                "model_version_hashes": dict(mvh or {}),
                 "shared_to_portal": bool(shared),
                 "shared_at": sh_at.isoformat() if sh_at else None,
                 "shared_by": sh_by,
                 "created_at": cat.isoformat() if cat else None,
-                "signature_verification": sig_ver,
+                "signature_verification": None,
             }
         )
 
@@ -461,10 +468,10 @@ def get_portal_dossier(
             except Exception:
                 req_item["bundle_verification"] = {"valid": False}
 
-    if x_adsl_role is not None:
+    if role:
         try:
             append_audit_log(
-                actor=x_adsl_actor or f"ROLE_{role.upper()}",
+                actor=eff_actor,
                 actor_role=role,
                 action="REPORT_VIEWED",
                 resource_type="PORTAL_DOSSIER",
@@ -501,3 +508,159 @@ def get_portal_dossier(
         "reviews": reviews,
         "evidence_requests": ev_requests,
     }
+
+
+def _decrypt_and_verify_report_for_portal(
+    *,
+    report_id: str,
+    hashcode: str,
+    actor: str,
+    role: str,
+) -> Dict[str, Any]:
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT report_id, case_id, bank_scope, status, payload, signature_id,
+                       signing_key_id, payload_sha256, shared_to_portal, shared_at, shared_by
+                FROM reports
+                WHERE report_id = %s
+                """,
+                (report_id,),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise NotFoundError(f"Report {report_id} not found")
+
+    rid, case_id, bank_scope, rst, stored_payload, sid, skid, psha, shared, sh_at, sh_by = row
+    try:
+        envelope = unseal_report_payload(stored_payload, hashcode, expected_sha256=psha)
+    except ValueError as exc:
+        try:
+            append_audit_log(
+                actor=actor,
+                actor_role=role,
+                action="REPORT_UNLOCK_FAILED",
+                resource_type="REPORT",
+                resource_id=rid,
+                bank_scope=bank_scope or "CONSORTIUM",
+                payload={"case_id": case_id, "reason": str(exc)},
+            )
+        except Exception:
+            pass
+        raise AuthorizationError("Invalid verification hashcode — access denied. Confirm the hashcode conveyed by Bank Admin.") from exc
+
+    inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
+    sig_ver = verify_report(report_id=rid, case_id=case_id, report_payload=inner_payload)
+    if not sig_ver.get("valid"):
+        raise AuthorizationError("Ed25519 cryptographic signature verification failed for this report")
+
+    dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
+    short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
+    html_dossier = envelope.get("html_dossier") if isinstance(envelope, dict) else None
+    if not html_dossier and dossier_data:
+        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=True)
+
+    try:
+        append_audit_log(
+            actor=actor,
+            actor_role=role,
+            action="REPORT_UNLOCKED_AND_VERIFIED",
+            resource_type="REPORT",
+            resource_id=rid,
+            bank_scope=bank_scope or "CONSORTIUM",
+            payload={"case_id": case_id, "signature_id": sid},
+        )
+    except Exception:
+        pass
+
+    return {
+        "report_id": rid,
+        "case_id": case_id,
+        "bank_scope": bank_scope,
+        "status": rst,
+        "unlocked": True,
+        "locked": False,
+        "signature_id": sid,
+        "signing_key_id": skid,
+        "short_hash": short_hash,
+        "shared_to_portal": bool(shared),
+        "shared_at": sh_at.isoformat() if sh_at else None,
+        "shared_by": sh_by,
+        "signature_verification": sig_ver,
+        "dossier_data": dossier_data,
+        "html_dossier": html_dossier,
+        "report_payload": inner_payload,
+    }
+
+
+@portal_router.post("/reports/{report_id}/verify-unlock")
+def verify_and_unlock_portal_report(
+    report_id: str,
+    req: UnlockReportRequest,
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    """Manually verifies the hashcode conveyed by Bank Admin, checks Ed25519 signature, and decrypts the dossier."""
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    role = assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="VERIFY_UNLOCK_REPORT",
+        resource_type="REPORT",
+        resource_id=report_id,
+        require_explicit_role=True,
+    )
+    return _decrypt_and_verify_report_for_portal(
+        report_id=report_id,
+        hashcode=req.hashcode,
+        actor=eff_actor,
+        role=role,
+    )
+
+
+@portal_router.get("/reports/{report_id}/pdf")
+def download_unlocked_portal_pdf(
+    report_id: str,
+    x_report_hashcode: Optional[str] = Header(None),
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    """Downloads signed forensic PDF strictly after hashcode key verification (403 otherwise)."""
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    role = assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="DOWNLOAD_PORTAL_PDF",
+        resource_type="REPORT",
+        resource_id=report_id,
+        require_explicit_role=True,
+    )
+    if not x_report_hashcode:
+        raise AuthorizationError("X-Report-Hashcode header required to open/download report")
+
+    unlocked = _decrypt_and_verify_report_for_portal(
+        report_id=report_id,
+        hashcode=x_report_hashcode,
+        actor=eff_actor,
+        role=role,
+    )
+    from investigations.pdf_generator import render_forensic_pdf_bytes
+
+    pdf_bytes = render_forensic_pdf_bytes(
+        {
+            "report_id": unlocked["report_id"],
+            "case_id": unlocked["case_id"],
+            "status": unlocked["status"],
+            "report_payload": unlocked["report_payload"] or {},
+        }
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{unlocked["case_id"]}_{report_id}.pdf"'},
+    )

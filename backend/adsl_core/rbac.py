@@ -183,16 +183,41 @@ def _is_investigator_allowed_post(path: str) -> bool:
 
 def enforce_http_rbac(method: str, path: str, role: Optional[str], actor: Optional[str], bank: Optional[str]) -> Optional[str]:
     """
-    Applies uniform RBAC guard when X-ADSL-Role is supplied on any HTTP endpoint.
-    Returns normalized role or None if anonymous (legacy calls without X-ADSL-Role).
+    Applies uniform RBAC guard across protected HTTP endpoints.
+    Strictly enforces role boundaries on /api/ops (bank-admin only) and /api/portal (investigator only),
+    and guards all authenticated routes when X-ADSL-Role / Bearer session is supplied.
     """
     norm_r = normalize_role(role)
+    m = method.upper()
+    eff_actor = actor or (f"ROLE_{norm_r.upper()}" if norm_r else "ANONYMOUS")
+    bank_scope = bank.upper() if bank else "CONSORTIUM"
+
+    # Strict dashboard boundaries: Ops Console -> bank-admin ONLY; Evidence Portal -> investigator ONLY
+    if path.startswith("/api/ops"):
+        return assert_role_allowed(
+            ("bank-admin",),
+            role=norm_r,
+            actor=eff_actor,
+            action=f"OPS_{m}",
+            resource_type="OPS_CONSOLE",
+            resource_id=path,
+            bank_scope=bank_scope,
+            require_explicit_role=True,
+        )
+    if path.startswith("/api/portal"):
+        return assert_role_allowed(
+            ("investigator",),
+            role=norm_r,
+            actor=eff_actor,
+            action=f"PORTAL_{m}",
+            resource_type="EVIDENCE_PORTAL",
+            resource_id=path,
+            bank_scope=bank_scope,
+            require_explicit_role=True,
+        )
+
     if norm_r is None:
         return None
-
-    m = method.upper()
-    eff_actor = actor or f"ROLE_{norm_r.upper()}"
-    bank_scope = bank.upper() if bank else "CONSORTIUM"
 
     if norm_r not in VALID_ROLE_SET:
         assert_role_allowed(VALID_ROLES, role=norm_r, actor=eff_actor, action=f"HTTP_{m}", resource_type="HTTP_ROUTE", resource_id=path, bank_scope=bank_scope, require_explicit_role=True)

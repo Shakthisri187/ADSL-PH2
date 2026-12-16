@@ -50,9 +50,18 @@ def configure_service(app: FastAPI, *, service_name: str, port: int) -> None:
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next):
         req_id = set_request_id(request.headers.get("X-Request-ID"))
+        auth_hdr = request.headers.get("Authorization")
         role_hdr = request.headers.get("X-ADSL-Role")
         actor_hdr = request.headers.get("X-ADSL-Actor")
         bank_hdr = request.headers.get("X-ADSL-Bank")
+        if auth_hdr and auth_hdr.strip().lower().startswith("bearer "):
+            from security_v2.auth_routes import verify_bearer_token
+
+            sess = verify_bearer_token(auth_hdr)
+            if sess:
+                role_hdr = sess.get("role")
+                actor_hdr = sess.get("actor")
+                bank_hdr = sess.get("bank_scope")
         ctx_tokens = set_security_context(role_hdr, actor_hdr, bank_hdr)
         start = time.perf_counter()
         path = request.url.path

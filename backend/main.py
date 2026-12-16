@@ -160,6 +160,12 @@ except Exception as _rev_learn_err:
     print(f"[main] Could not register review_learning_router: {_rev_learn_err}")
 
 try:
+    from security_v2.auth_routes import auth_router
+    app.include_router(auth_router)
+except Exception as _auth_err:
+    print(f"[main] Could not register auth_router: {_auth_err}")
+
+try:
     from investigations_v2.api_routes import investigations_v2_router
     app.include_router(investigations_v2_router)
 except Exception as _inv_v2_err:

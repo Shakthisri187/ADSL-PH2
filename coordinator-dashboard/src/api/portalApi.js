@@ -1,9 +1,19 @@
-function buildHeaders(role = 'investigator', bank = '', hasJson = true) {
+let _portalSession = null;
+
+export function setPortalSession(sess) {
+  _portalSession = sess || null;
+}
+
+function buildHeaders(role = 'investigator', bank = '', hasJson = true, extraHeaders = {}) {
+  const effRole = _portalSession?.role || role || 'investigator';
+  const effActor = _portalSession?.actor || `PORTAL_${String(effRole).toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`;
   const headers = {
-    'X-ADSL-Role': role,
-    'X-ADSL-Actor': `PORTAL_${String(role).toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`,
+    'X-ADSL-Role': effRole,
+    'X-ADSL-Actor': effActor,
+    ...extraHeaders,
   };
-  if (bank && role === 'bank-admin') headers['X-ADSL-Bank'] = bank;
+  if (_portalSession?.token) headers.Authorization = `Bearer ${_portalSession.token}`;
+  if (bank && effRole === 'bank-admin') headers['X-ADSL-Bank'] = bank;
   if (hasJson) headers['Content-Type'] = 'application/json';
   return headers;
 }
@@ -18,10 +28,10 @@ function withQuery(path, params) {
   return s ? `${path}?${s}` : path;
 }
 
-async function reqJson(method, path, { role = 'investigator', bank = '', params, body } = {}) {
+async function reqJson(method, path, { role = 'investigator', bank = '', params, body, headers = {} } = {}) {
   const res = await fetch(withQuery(path, params), {
     method,
-    headers: buildHeaders(role, bank, body !== undefined),
+    headers: buildHeaders(role, bank, body !== undefined, headers),
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
@@ -55,8 +65,29 @@ export const portalApi = {
   getNotifications: (role, bank = '') =>
     reqJson('GET', '/api/portal/notifications', { role, bank, params: { limit: 30 } }),
 
-  verifyReport: (role, payload) =>
-    reqJson('POST', '/report/verify', { role, body: payload }),
+  verifyUnlockReport: (role, reportId, hashcode) =>
+    reqJson('POST', `/api/portal/reports/${encodeURIComponent(reportId)}/verify-unlock`, {
+      role,
+      body: { hashcode },
+    }),
+
+  downloadUnlockedPdf: async (role, reportId, hashcode) => {
+    const res = await fetch(`/api/portal/reports/${encodeURIComponent(reportId)}/pdf`, {
+      method: 'GET',
+      headers: buildHeaders(role, '', false, { 'X-Report-Hashcode': hashcode }),
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const d = await res.json();
+        msg = d?.error?.message || d?.detail || msg;
+      } catch {
+        // ignore parse errors
+      }
+      throw new Error(msg);
+    }
+    return await res.blob();
+  },
 
   verifyBundle: (role, artifactId, payload) =>
     reqJson('POST', '/api/security/bundles/verify', {
@@ -67,32 +98,10 @@ export const portalApi = {
   createEvidenceRequest: (role, bank, payload) =>
     reqJson('POST', '/api/security/evidence-requests', { role, bank, body: payload }),
 
-  answerEvidenceRequest: (role, bank, requestId, payload) =>
-    reqJson('POST', `/api/security/evidence-requests/${encodeURIComponent(requestId)}/answer`, {
-      role,
-      bank,
-      body: payload,
-    }),
-
   listEvidenceRequests: (role, bank, caseId) =>
     reqJson('GET', '/api/security/evidence-requests', {
       role,
       bank,
       params: caseId ? { case_id: caseId } : undefined,
     }),
-
-  downloadPdf: async (role, bank, accountId, caseId, txId) => {
-    const res = await fetch('/api/agent/v2/dossier/pdf', {
-      method: 'POST',
-      headers: buildHeaders(role, bank, true),
-      body: JSON.stringify({
-        bank,
-        account_id: accountId,
-        case_id: caseId,
-        transaction_id: txId,
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.blob();
-  },
 };

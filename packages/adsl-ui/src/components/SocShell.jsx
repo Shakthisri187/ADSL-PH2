@@ -3,7 +3,6 @@ import { KpiStrip } from './KpiStrip.jsx';
 
 export function SocShell({
   title,
-  question,
   streamStatus = 'connected', // 'connected' | 'reconnecting' | 'error'
   streamLabel,
   rightSlot,
@@ -19,7 +18,6 @@ export function SocShell({
       <header className="soc-topbar">
         <div className="soc-brand">
           <span className="soc-brand-title">{title}</span>
-          {question && <span className="soc-brand-question">{question}</span>}
         </div>
         <div className="soc-topbar-right">
           {rightSlot}

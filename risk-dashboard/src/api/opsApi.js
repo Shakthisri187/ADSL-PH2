@@ -1,9 +1,19 @@
-function buildHeaders(role = 'operator', bank = '', hasJson = true) {
+let _opsSession = null;
+
+export function setOpsSession(sess) {
+  _opsSession = sess || null;
+}
+
+function buildHeaders(role = 'bank-admin', bank = '', hasJson = true) {
+  const effRole = _opsSession?.role || role || 'bank-admin';
+  const effActor = _opsSession?.actor || `OPS_${String(effRole).toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`;
+  const effBank = bank || _opsSession?.bank_scope || '';
   const headers = {
-    'X-ADSL-Role': role,
-    'X-ADSL-Actor': `OPS_${String(role).toUpperCase().replace(/[^A-Z0-9_]/g, '_')}`,
+    'X-ADSL-Role': effRole,
+    'X-ADSL-Actor': effActor,
   };
-  if (bank) headers['X-ADSL-Bank'] = bank;
+  if (_opsSession?.token) headers.Authorization = `Bearer ${_opsSession.token}`;
+  if (effBank) headers['X-ADSL-Bank'] = effBank;
   if (hasJson) headers['Content-Type'] = 'application/json';
   return headers;
 }
@@ -114,4 +124,14 @@ export const opsApi = {
 
   getRestrictedAuditLogs: (role, limit = 50) =>
     requestJson('GET', '/api/security/audit-logs', { role, params: { limit } }),
+
+  listEvidenceRequests: (role, bank = '') =>
+    requestJson('GET', '/api/ops/evidence-requests', { role, bank, params: bank ? { bank } : undefined }),
+
+  answerEvidenceRequest: (role, bank, requestId, answerNotes) =>
+    requestJson('POST', `/api/security/evidence-requests/${encodeURIComponent(requestId)}/answer`, {
+      role,
+      bank,
+      body: { answer_notes: answerNotes, status: 'FULFILLED' },
+    }),
 };

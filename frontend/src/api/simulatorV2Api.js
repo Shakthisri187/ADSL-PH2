@@ -9,6 +9,21 @@ const http = axios.create({
   },
 });
 
+let _simSession = null;
+
+export function setSimulatorSession(sess) {
+  _simSession = sess || null;
+  if (_simSession?.token) {
+    http.defaults.headers.common.Authorization = `Bearer ${_simSession.token}`;
+    http.defaults.headers.common['X-ADSL-Role'] = _simSession.role || 'operator';
+    http.defaults.headers.common['X-ADSL-Actor'] = _simSession.actor || 'SIMULATOR_OPERATOR';
+  } else {
+    delete http.defaults.headers.common.Authorization;
+    http.defaults.headers.common['X-ADSL-Role'] = 'operator';
+    http.defaults.headers.common['X-ADSL-Actor'] = 'SIMULATOR_OPERATOR';
+  }
+}
+
 export function extractErrorMessage(err) {
   return (
     err?.response?.data?.error?.message ||

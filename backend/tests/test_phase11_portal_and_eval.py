@@ -136,20 +136,34 @@ def test_evidence_portal_dossier_requests_and_rbac():
         )
         cid = str(enqueued.get("case_id") or cid)
 
-        op_hdr = {"X-ADSL-Role": "operator", "X-ADSL-Actor": f"OP_{uid}"}
-        inv_hdr = {"X-ADSL-Role": "investigator", "X-ADSL-Actor": f"INV_{uid}"}
+        # Strict role-based login gates: bank-admin allowed ONLY on ops; investigator allowed ONLY on portal
+        assert client.post("/api/auth/login", json={"username": "bank-admin", "password": "adsl-bank-2026", "dashboard": "portal"}).status_code == 403
+        assert client.post("/api/auth/login", json={"username": "operator", "password": "adsl-op-2026", "dashboard": "portal"}).status_code == 403
+        ba_login = client.post("/api/auth/login", json={"username": "bank-admin", "password": "adsl-bank-2026", "dashboard": "ops", "bank_scope": "AXIS"})
+        inv_login = client.post("/api/auth/login", json={"username": "investigator", "password": "adsl-inv-2026", "dashboard": "portal"})
+        assert ba_login.status_code == 200 and inv_login.status_code == 200
+
+        ba_hdr = {"Authorization": f"Bearer {ba_login.json()['token']}"}
+        inv_hdr = {"Authorization": f"Bearer {inv_login.json()['token']}"}
         axis_admin_hdr = {"X-ADSL-Role": "bank-admin", "X-ADSL-Actor": f"AXIS_ADMIN_{uid}"}
 
-        # Generate + Sign + Share report to Evidence Portal
-        gen = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "P11 portal share"}, headers=op_hdr)
+        # Bank-admin and operator blocked from /api/portal/*
+        assert client.get("/api/portal/cases", headers=ba_hdr).status_code == 403
+        assert client.get("/api/portal/cases", headers={"X-ADSL-Role": "operator"}).status_code == 403
+
+        # Generate + Sign + Seal report -> returns verification_hashcode to bank-admin -> Share to Evidence Portal
+        gen = client.post("/api/ops/reports/generate", json={"case_id": cid, "notes": "P11 portal share"}, headers=ba_hdr)
         assert gen.status_code == 200
         rep = gen.json()
         report_ids.append(rep["report_id"])
         sig_ids.append(rep["signature"]["signature_id"])
+        hashcode = rep["verification_hashcode"]
+        assert len(hashcode) == 64
 
-        sh = client.post(f"/api/ops/reports/{rep['report_id']}/share", json={"portal_notes": "Shared to Evidence Portal"}, headers=op_hdr)
+        sh = client.post(f"/api/ops/reports/{rep['report_id']}/share", json={"portal_notes": "Shared to Evidence Portal"}, headers=ba_hdr)
         assert sh.status_code == 200
         assert sh.json()["shared_to_portal"] is True
+        assert sh.json()["verification_hashcode"] == hashcode
 
         # Investigator lists shared portal cases
         lst = client.get("/api/portal/cases?shared_only=true", headers=inv_hdr)
@@ -159,14 +173,55 @@ def test_evidence_portal_dossier_requests_and_rbac():
         assert body["kpis"]["verified_signatures"] >= 1
         assert any(c["case_id"] == cid for c in body["cases"])
 
-        # Investigator reads dossier -> verified Ed25519 signature + fund-movement timeline
+        # Investigator reads dossier -> report MUST be LOCKED & unverified (no plaintext payload or hashcode leaked)
         dos = client.get(f"/api/portal/cases/{cid}/dossier", headers=inv_hdr)
         assert dos.status_code == 200
         djson = dos.json()
         assert djson["case"]["case_id"] == cid
         assert len(djson["reports"]) == 1
-        assert djson["reports"][0]["signature_verification"]["valid"] is True
+        rep_meta = djson["reports"][0]
+        assert rep_meta["locked"] is True
+        assert rep_meta["unlocked"] is False
+        assert rep_meta["signature_verification"] is None
+        assert "report_payload" not in rep_meta
+        assert "payload_sha256" not in rep_meta
         assert any(ev["transaction_id"] == tx_id for ev in djson["timeline"])
+
+        # Wrong hashcode or missing key is rejected with 403 everywhere
+        assert client.post(
+            f"/api/portal/reports/{rep['report_id']}/verify-unlock",
+            json={"hashcode": "0" * 64},
+            headers=inv_hdr,
+        ).status_code == 403
+        assert client.get(f"/api/portal/reports/{rep['report_id']}/pdf", headers=inv_hdr).status_code == 403
+        assert client.get(
+            f"/api/portal/reports/{rep['report_id']}/pdf",
+            headers={**inv_hdr, "X-Report-Hashcode": "badhash"},
+        ).status_code == 403
+
+        # Investigator manually enters verification hashcode -> decrypts + verifies Ed25519 + returns editorial HTML & PDF
+        unl = client.post(
+            f"/api/portal/reports/{rep['report_id']}/verify-unlock",
+            json={"hashcode": hashcode},
+            headers=inv_hdr,
+        )
+        assert unl.status_code == 200
+        ujson = unl.json()
+        assert ujson["unlocked"] is True
+        assert ujson["signature_verification"]["valid"] is True
+        html_doc = ujson["html_dossier"]
+        assert "Case dossier" in html_doc
+        assert "Where the money came from and where it went" in html_doc
+        assert "Recent payments" in html_doc
+        for forbidden in ("XGBoost", "GATv2", "TGN", "PPO", "policy_action"):
+            assert forbidden not in html_doc
+
+        pdf_res = client.get(
+            f"/api/portal/reports/{rep['report_id']}/pdf",
+            headers={**inv_hdr, "X-Report-Hashcode": hashcode},
+        )
+        assert pdf_res.status_code == 200
+        assert pdf_res.content.startswith(b"%PDF-")
 
         # Investigator asks bank-admin for more evidence -> bank-admin fulfills -> signed bundle verified in dossier
         ask = client.post(
@@ -198,7 +253,7 @@ def test_evidence_portal_dossier_requests_and_rbac():
         assert fulfilled and fulfilled[0]["status"] == "FULFILLED"
         assert fulfilled[0]["bundle_verification"]["valid"] is True
 
-        # Notifications stream records both share & evidence request updates
+        # Notifications stream records unlock, share & evidence request updates
         notif = client.get("/api/portal/notifications?limit=30", headers=inv_hdr)
         assert notif.status_code == 200
         actions = {n["action"] for n in notif.json()["notifications"]}
@@ -224,11 +279,13 @@ def test_evidence_portal_frontend_bundle_and_versions():
     with open(os.path.join(portal_dir, "src", "App.jsx"), "r", encoding="utf-8") as f:
         app_src = f.read()
     assert "@adsl/ui" in app_src
-    assert "What do we know and what else is needed?" in app_src
+    assert "SocLoginGate" in app_src
+    assert "What do we know and what else is needed?" not in app_src
 
     with open(os.path.join(portal_dir, "src", "components", "DossierViewer.jsx"), "r", encoding="utf-8") as f:
         d_src = f.read()
-    assert "SIGNATURE VERIFIED" in d_src
+    assert "Manual Hashcode Verification Required" in d_src
+    assert "Verify & Open Report" in d_src
 
 
 def test_evaluation_harness_outputs_and_notebook():

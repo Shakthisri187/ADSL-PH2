@@ -1,17 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { SocShell } from '@adsl/ui';
-import { extractPortalError, portalApi } from './api/portalApi.js';
+import { SocLoginGate, SocShell, clearStoredSession, getStoredSession } from '@adsl/ui';
+import { extractPortalError, portalApi, setPortalSession } from './api/portalApi.js';
 import { DossierViewer } from './components/DossierViewer.jsx';
 import { EvidenceRequestPanel } from './components/EvidenceRequestPanel.jsx';
 import { NotificationsDrawer } from './components/NotificationsDrawer.jsx';
 import { PortalCaseList } from './components/PortalCaseList.jsx';
 
-const PORTAL_ROLES = ['investigator', 'bank-admin', 'top-authority', 'operator'];
-const BANKS = ['SBI', 'AXIS', 'IOB'];
-
-export default function App() {
-  const [role, setRole] = useState('investigator');
-  const [adminBank, setAdminBank] = useState('SBI');
+function PortalWorkspace({ session, onLogout }) {
+  const role = session.role;
+  const adminBank = session.bank_scope || '';
   const [sharedOnly, setSharedOnly] = useState(false);
 
   const [portalData, setPortalData] = useState({ kpis: {}, cases: [] });
@@ -36,7 +33,6 @@ export default function App() {
       setNotifications(notifRes.notifications || []);
       setCasesErr(null);
 
-      // Auto-select first case cleanly if nothing selected yet
       if (!selectedCaseId && listRes.cases?.[0]?.case_id) {
         setSelectedCaseId(listRes.cases[0].case_id);
       }
@@ -87,14 +83,14 @@ export default function App() {
       {
         label: 'Shared Dossiers',
         value: Number(k.shared_dossiers || 0),
-        sub: 'Published from ADSL Ops Console',
+        sub: 'Sealed & shared from Ops Console',
         tone: 'green',
       },
       {
-        label: 'Verified Signatures',
+        label: 'Signed Reports',
         value: Number(k.verified_signatures || 0),
-        sub: 'Ed25519 cryptographic reports',
-        tone: 'green',
+        sub: 'Locked until manual hashcode verify',
+        tone: 'amber',
       },
       {
         label: 'Open Evidence Requests',
@@ -114,42 +110,19 @@ export default function App() {
   return (
     <SocShell
       title="ADSL Evidence Portal"
-      question="What do we know and what else is needed?"
       streamStatus={casesErr ? 'error' : 'connected'}
       streamLabel={casesErr ? 'API ERROR' : 'READ-ONLY PORTAL'}
       kpis={kpis}
       rightSlot={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <select
-            className="soc-select soc-mono"
-            style={{ width: 155 }}
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            aria-label="Portal RBAC role"
-          >
-            {PORTAL_ROLES.map((r) => (
-              <option key={r} value={r}>
-                Role: {r}
-              </option>
-            ))}
-          </select>
-
-          {role === 'bank-admin' && (
-            <select
-              className="soc-select soc-mono"
-              style={{ width: 90 }}
-              value={adminBank}
-              onChange={(e) => setAdminBank(e.target.value)}
-              aria-label="Bank admin scope"
-            >
-              {BANKS.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>
-          )}
-
+          <span className="soc-chip soc-chip--green soc-mono">
+            INVESTIGATOR &middot; READ-ONLY
+          </span>
           <button type="button" className="soc-btn soc-btn--amber" onClick={() => setNotifOpen(true)}>
             Notifications ({notifications.length})
+          </button>
+          <button type="button" className="soc-btn soc-btn--red" onClick={onLogout}>
+            Sign Out
           </button>
         </div>
       }
@@ -192,4 +165,38 @@ export default function App() {
       />
     </SocShell>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState(() => {
+    const s = getStoredSession('portal');
+    if (s) setPortalSession(s);
+    return s;
+  });
+
+  const handleAuth = (sess) => {
+    setPortalSession(sess);
+    setSession(sess);
+  };
+
+  const handleLogout = () => {
+    clearStoredSession('portal');
+    setPortalSession(null);
+    setSession(null);
+  };
+
+  if (!session) {
+    return (
+      <SocLoginGate
+        title="ADSL Evidence Portal"
+        dashboard="portal"
+        allowedRoleLabel="Investigator Only"
+        defaultUsername="investigator"
+        credentialHint="Investigator login: investigator / adsl-inv-2026"
+        onAuthenticated={handleAuth}
+      />
+    );
+  }
+
+  return <PortalWorkspace session={session} onLogout={handleLogout} />;
 }

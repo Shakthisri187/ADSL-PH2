@@ -20,6 +20,7 @@ function formatTimer(sec) {
 
 export function OpsInspectorTabs({
   role,
+  bankScope,
   selection,
   caseDetail,
   caseLoading,
@@ -48,6 +49,11 @@ export function OpsInspectorTabs({
   // Report state
   const [generatedReport, setGeneratedReport] = useState(null);
   const [verifyResult, setVerifyResult] = useState(null);
+  const [issuedHashcode, setIssuedHashcode] = useState(null);
+
+  // Incoming Evidence Requests state (Bank Admin response workflow)
+  const [evRequests, setEvRequests] = useState([]);
+  const [evAnswers, setEvAnswers] = useState({});
 
   // Review state
   const [reviewQueue, setReviewQueue] = useState([]);
@@ -64,11 +70,23 @@ export function OpsInspectorTabs({
     }
   };
 
+  const loadEvRequests = async () => {
+    try {
+      const r = await opsApi.listEvidenceRequests(role, bankScope || '');
+      setEvRequests(r.requests || []);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'review') {
       loadQueue();
     }
-  }, [activeTab, role]);
+    if (activeTab === 'report') {
+      loadEvRequests();
+    }
+  }, [activeTab, role, bankScope]);
 
   useEffect(() => {
     setActionErr(null);
@@ -165,7 +183,10 @@ export function OpsInspectorTabs({
         bank: effectiveBank,
       });
       setGeneratedReport(out);
-      setActionMsg(`Generated & signed ${out.report_id}`);
+      if (out.verification_hashcode) {
+        setIssuedHashcode({ report_id: out.report_id, hashcode: out.verification_hashcode });
+      }
+      setActionMsg(`Generated, signed & sealed ${out.report_id}`);
       onRefreshAll?.();
     } catch (err) {
       setActionErr(extractError(err));
@@ -197,7 +218,10 @@ export function OpsInspectorTabs({
     try {
       const res = await opsApi.shareReportToPortal(role, repId, 'Shared from ADSL Ops Console');
       setGeneratedReport((prev) => (prev && prev.report_id === repId ? { ...prev, status: res.status } : prev));
-      setActionMsg(`Shared ${repId} to Evidence Portal (${res.shared_at}).`);
+      if (res.verification_hashcode) {
+        setIssuedHashcode({ report_id: repId, hashcode: res.verification_hashcode });
+      }
+      setActionMsg(`Shared sealed ${repId} to Evidence Portal (${res.shared_at}). Convey verification hashcode to Investigator.`);
       onRefreshAll?.();
     } catch (err) {
       setActionErr(extractError(err));
@@ -518,19 +542,37 @@ export function OpsInspectorTabs({
         {activeTab === 'report' && (
           <>
             <div className="d2-box">
-              <div className="soc-section-label" style={{ marginBottom: 0 }}>Signed Forensic Dossier (Ed25519)</div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button type="button" className="soc-btn soc-btn--green" style={{ flex: 1 }} disabled={busy} onClick={handleGenerateReport}>
-                  Generate &amp; Sign
-                </button>
-                <button type="button" className="soc-btn" style={{ flex: 1 }} disabled={busy || !effectiveAccountId} onClick={handleDownloadPdf}>
-                  Download PDF
-                </button>
+              <div className="soc-section-label" style={{ marginBottom: 0 }}>Sealed Forensic Dossier (Ed25519 + Hashcode Lock)</div>
+              <button type="button" className="soc-btn soc-btn--green" disabled={busy} onClick={handleGenerateReport}>
+                Generate, Sign &amp; Seal Report
+              </button>
+              <div style={{ fontSize: 11, color: 'var(--soc-text-muted)' }}>
+                Reports are encrypted with their SHA-256 verification hashcode and cannot be opened without conveying it to the Investigator.
               </div>
             </div>
 
+            {issuedHashcode && (
+              <div className="d2-box" style={{ borderColor: 'var(--soc-amber-border)' }}>
+                <div className="d2-kv-row">
+                  <span className="soc-section-label" style={{ marginBottom: 0, color: 'var(--soc-amber)' }}>
+                    Convey Verification Hashcode ({issuedHashcode.report_id})
+                  </span>
+                  <button
+                    type="button"
+                    className="soc-btn soc-btn--amber"
+                    onClick={() => navigator.clipboard?.writeText(issuedHashcode.hashcode)}
+                  >
+                    Copy Key
+                  </button>
+                </div>
+                <div className="soc-mono" style={{ fontSize: 11, color: 'var(--soc-text)', wordBreak: 'break-all', background: 'var(--soc-bg)', padding: '6px 8px', borderRadius: 'var(--soc-radius-sm)' }}>
+                  {issuedHashcode.hashcode}
+                </div>
+              </div>
+            )}
+
             {verifyResult && (
-              <div className={`d2-box`} style={{ borderColor: verifyResult.valid ? 'var(--soc-green-border)' : 'var(--soc-red-border)' }}>
+              <div className="d2-box" style={{ borderColor: verifyResult.valid ? 'var(--soc-green-border)' : 'var(--soc-red-border)' }}>
                 <div className="d2-kv-row">
                   <span className="soc-mono" style={{ fontWeight: 600 }}>Verify {verifyResult.artifact_id}</span>
                   <ActionChip action={verifyResult.valid ? 'ALLOW' : 'LIEN'} label={verifyResult.valid ? 'SIGNATURE VALID' : 'INVALID'} />
@@ -542,11 +584,11 @@ export function OpsInspectorTabs({
             )}
 
             {allReports.length === 0 ? (
-              <EmptyState title="No reports generated for this case" detail="Click Generate & Sign above to create an Ed25519-signed forensic dossier." />
+              <EmptyState title="No reports generated for this case" detail="Click Generate, Sign & Seal above to create a locked forensic dossier." />
             ) : (
               allReports.map((rep) => {
                 const sigId = rep.signature?.signature_id || rep.signature_id;
-                const payloadSha = rep.signature?.payload_sha256 || rep.payload_sha256;
+                const shortH = rep.short_hash || (rep.payload_sha256 ? `${rep.payload_sha256.slice(0, 4)}…${rep.payload_sha256.slice(-4)}` : 'LOCKED');
                 return (
                   <div key={rep.report_id} className="d2-box">
                     <div className="d2-kv-row">
@@ -554,18 +596,9 @@ export function OpsInspectorTabs({
                       <ActionChip action={rep.shared_to_portal || rep.status === 'SHARED' ? 'SETTLED' : 'WATCH'} label={rep.status} />
                     </div>
                     <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)', wordBreak: 'break-all' }}>
-                      sig={sigId || 'UNSIGNED'} &middot; sha256={payloadSha?.slice(0, 16) || 'n/a'}...
+                      sig={sigId || 'UNSIGNED'} &middot; hash={shortH}
                     </div>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        className="soc-btn"
-                        style={{ flex: 1 }}
-                        disabled={busy || !sigId}
-                        onClick={() => handleVerifyReport(rep.report_id, rep.report_payload)}
-                      >
-                        Verify Ed25519
-                      </button>
                       <button
                         type="button"
                         className="soc-btn soc-btn--amber"
@@ -573,13 +606,70 @@ export function OpsInspectorTabs({
                         disabled={busy || !sigId}
                         onClick={() => handleShareToPortal(rep.report_id)}
                       >
-                        {rep.shared_to_portal || rep.status === 'SHARED' ? 'Re-Share to Portal' : 'Share to Portal'}
+                        {rep.shared_to_portal || rep.status === 'SHARED' ? 'Re-Share & Get Key' : 'Share to Portal & Get Key'}
                       </button>
                     </div>
                   </div>
                 );
               })
             )}
+
+            {/* Bank Admin: Respond to Incoming Investigator Evidence Requests */}
+            <div className="d2-box">
+              <div className="d2-kv-row">
+                <span className="soc-section-label" style={{ marginBottom: 0 }}>
+                  Investigator Evidence Requests ({evRequests.length})
+                </span>
+                <button type="button" className="soc-btn" onClick={loadEvRequests}>Refresh</button>
+              </div>
+              {evRequests.length === 0 ? (
+                <div style={{ fontSize: 11.5, color: 'var(--soc-text-muted)' }}>No evidence requests for {bankScope || 'bank'}.</div>
+              ) : (
+                evRequests.slice(0, 6).map((req) => (
+                  <div key={req.request_id} style={{ padding: '7px 8px', background: 'var(--soc-bg)', border: '1px solid var(--soc-border)', borderRadius: 'var(--soc-radius-sm)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <div className="d2-kv-row soc-mono" style={{ fontSize: 11 }}>
+                      <span>{req.request_id} ({req.case_id})</span>
+                      <ActionChip action={req.status === 'FULFILLED' ? 'SETTLED' : 'WATCH'} label={req.status} />
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--soc-text-secondary)' }}>{req.question_notes}</div>
+                    {req.status === 'PENDING' ? (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <input
+                          className="soc-input"
+                          placeholder="Bank-admin evidence findings..."
+                          value={evAnswers[req.request_id] || ''}
+                          onChange={(e) => setEvAnswers((p) => ({ ...p, [req.request_id]: e.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          className="soc-btn soc-btn--green"
+                          disabled={busy}
+                          onClick={async () => {
+                            const notes = evAnswers[req.request_id] || 'Verified by Bank Admin';
+                            setBusy(true);
+                            try {
+                              await opsApi.answerEvidenceRequest(role, req.target_bank, req.request_id, notes);
+                              await loadEvRequests();
+                              setActionMsg(`Fulfilled evidence request ${req.request_id}.`);
+                            } catch (err) {
+                              setActionErr(extractError(err));
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                        >
+                          Fulfill
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)' }}>
+                        Answered: {req.answer_notes}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </>
         )}
 
