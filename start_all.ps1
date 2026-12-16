@@ -19,13 +19,13 @@ Write-Host "[3/6] Launching ADSL Coordinator API (127.0.0.1:8002)..." -Foregroun
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\backend'; $MemEnv; $PyCmd -m uvicorn coordinator_api:app --host 127.0.0.1 --port 8002"
 
 Write-Host "[4/6] Launching Simulator Console (127.0.0.1:5173)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\frontend'; npm run dev -- --host 127.0.0.1 --port 5173"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\frontend'; npm run dev"
 
 Write-Host "[5/6] Launching ADSL Ops Dashboard (127.0.0.1:5174)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\risk-dashboard'; npm run dev -- --host 127.0.0.1 --port 5174"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\risk-dashboard'; npm run dev"
 
 Write-Host "[6/6] Launching Evidence Portal & Coordinator UI (127.0.0.1:5175)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\coordinator-dashboard'; npm run dev -- --host 127.0.0.1 --port 5175"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root\coordinator-dashboard'; npm run dev"
 
 Write-Host "======================================================================" -ForegroundColor Cyan
 Write-Host "All 6 services started on localhost!" -ForegroundColor Green
