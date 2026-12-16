@@ -52,7 +52,7 @@ async function reqJson(method, path, { role = 'investigator', bank = '', params,
 export const extractPortalError = (err) => err?.message || 'Request failed';
 
 export const portalApi = {
-  listCases: (role, bank = '', sharedOnly = false) =>
+  listCases: (role, bank = '', sharedOnly = true) =>
     reqJson('GET', '/api/portal/cases', {
       role,
       bank,
@@ -69,6 +69,12 @@ export const portalApi = {
     reqJson('POST', `/api/portal/reports/${encodeURIComponent(reportId)}/verify-unlock`, {
       role,
       body: { hashcode },
+    }),
+
+  submitDecision: (role, reportId, payload) =>
+    reqJson('POST', `/api/portal/reports/${encodeURIComponent(reportId)}/submit-decision`, {
+      role,
+      body: payload,
     }),
 
   downloadUnlockedPdf: async (role, reportId, hashcode) => {

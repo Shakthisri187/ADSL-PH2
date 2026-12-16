@@ -19,7 +19,7 @@ from adsl_core.errors import AuthorizationError, NotFoundError
 from adsl_core.rbac import assert_role_allowed, get_current_actor, get_current_role
 from adsl_core.signing import tokenize_account
 
-from .dossier_builder import render_dossier_html, unseal_report_payload
+from .dossier_builder import render_dossier_html, seal_report_payload, unseal_report_payload
 from .ed25519_signer import verify_artifact_signature, verify_report
 from .evidence_workflow import list_evidence_requests
 
@@ -28,6 +28,15 @@ portal_router = APIRouter(prefix="/api/portal", tags=["Evidence Portal (Phase 11
 
 class UnlockReportRequest(BaseModel):
     hashcode: str
+
+
+class SubmitPortalDecisionRequest(BaseModel):
+    hashcode: str
+    choice: str  # 'CONFIRMED_MULE' | 'GENUINE_RELEASE' | 'NEEDS_MORE_EVIDENCE'
+    reason: str
+    reviewed_by: str = ""
+    reviewed_at: str = ""
+    signature_ref: str = ""
 
 
 def _safe_reverse_account_lookup(bank: str, target_token: str) -> Optional[str]:
@@ -64,13 +73,12 @@ def get_portal_notifications(
     )
     portal_actions = (
         "REPORT_SHARED_TO_PORTAL",
-        "EVIDENCE_REQUEST_CREATED",
         "EVIDENCE_REQUEST_ANSWERED",
         "EVIDENCE_BUNDLE_SIGNED",
-        "REPORT_VERIFIED",
-        "REPORT_VERIFICATION_FAILED",
+        "INVESTIGATOR_DECISION_SUBMITTED",
     )
     items: List[Dict[str, Any]] = []
+    latest_event_id = ""
     with get_conn("CENTRAL") as c_conn:
         with c_conn.cursor() as cur:
             cur.execute(
@@ -84,6 +92,8 @@ def get_portal_notifications(
                 (list(portal_actions), limit),
             )
             for eid, actor, arole, act, rtype, rid, bscope, payload, cat in cur.fetchall():
+                if not latest_event_id:
+                    latest_event_id = str(eid)
                 items.append(
                     {
                         "event_id": eid,
@@ -97,12 +107,12 @@ def get_portal_notifications(
                         "created_at": cat.isoformat() if hasattr(cat, "isoformat") else str(cat),
                     }
                 )
-    return {"count": len(items), "notifications": items}
+    return {"count": len(items), "latest_event_id": latest_event_id, "notifications": items}
 
 
 @portal_router.get("/cases")
 def list_portal_cases(
-    shared_only: bool = Query(False),
+    shared_only: bool = Query(True),
     bank: Optional[str] = Query(None),
     limit: int = Query(60, ge=1, le=200),
     x_adsl_role: Optional[str] = Header(None),
@@ -127,7 +137,7 @@ def list_portal_cases(
         where.append("c.primary_bank = %s")
         params.append(bank.upper())
     if shared_only:
-        where.append("EXISTS (SELECT 1 FROM reports r WHERE r.case_id = c.case_id AND r.shared_to_portal = TRUE)")
+        where.append("EXISTS (SELECT 1 FROM reports r WHERE r.case_id = c.case_id AND r.shared_to_portal = TRUE AND r.report_id NOT LIKE 'DRFT_%%')")
     params.append(limit)
 
     cases: List[Dict[str, Any]] = []
@@ -179,18 +189,48 @@ def list_portal_cases(
                     }
                 )
 
-            cur.execute("SELECT COUNT(*) FROM reports WHERE shared_to_portal = TRUE")
+            cur.execute(
+                """
+                SELECT COUNT(DISTINCT r.case_id)
+                FROM reports r
+                JOIN cases c ON c.case_id = r.case_id
+                WHERE r.shared_to_portal = TRUE AND r.report_id NOT LIKE 'DRFT_%%'
+                """
+            )
             shared_count = int(cur.fetchone()[0] or 0)
-            cur.execute("SELECT COUNT(*) FROM reports WHERE signature_id IS NOT NULL")
+            cur.execute(
+                """
+                SELECT COUNT(*)
+                FROM reports r
+                JOIN cases c ON c.case_id = r.case_id
+                WHERE r.shared_to_portal = TRUE AND r.signature_id IS NOT NULL AND r.report_id NOT LIKE 'DRFT_%%'
+                """
+            )
             signed_count = int(cur.fetchone()[0] or 0)
-            cur.execute("SELECT COUNT(*) FROM evidence_requests WHERE status = 'PENDING'")
+            cur.execute(
+                """
+                SELECT COUNT(*)
+                FROM evidence_requests e
+                JOIN cases c ON c.case_id = e.case_id
+                WHERE e.status = 'PENDING'
+                """
+            )
             open_req_count = int(cur.fetchone()[0] or 0)
-            cur.execute("SELECT COUNT(*) FROM cases WHERE status IN ('OPEN', 'NEEDS_MORE_EVIDENCE')")
+            cur.execute(
+                """
+                SELECT COUNT(DISTINCT c.case_id)
+                FROM cases c
+                JOIN reports r ON r.case_id = c.case_id
+                WHERE r.shared_to_portal = TRUE
+                  AND r.report_id NOT LIKE 'DRFT_%%'
+                  AND r.status <> 'INVESTIGATOR_SUBMITTED'
+                """
+            )
             pending_reviews = int(cur.fetchone()[0] or 0)
             cur.execute(
                 """
                 SELECT COUNT(*) FROM audit_log
-                WHERE action IN ('REPORT_SHARED_TO_PORTAL', 'EVIDENCE_REQUEST_ANSWERED')
+                WHERE action IN ('REPORT_SHARED_TO_PORTAL', 'EVIDENCE_REQUEST_ANSWERED', 'EVIDENCE_BUNDLE_SIGNED', 'INVESTIGATOR_DECISION_SUBMITTED')
                 """
             )
             notif_count = int(cur.fetchone()[0] or 0)
@@ -569,10 +609,11 @@ def _decrypt_and_verify_report_for_portal(
         raise AuthorizationError("Ed25519 cryptographic signature verification failed for this report")
 
     dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
+    inv_dec = envelope.get("investigator_decision") if isinstance(envelope, dict) else None
     short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
     html_dossier = envelope.get("html_dossier") if isinstance(envelope, dict) else None
-    if not html_dossier and dossier_data:
-        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=True)
+    if dossier_data and (not html_dossier or inv_dec):
+        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=True, investigator_decision=inv_dec)
 
     try:
         append_audit_log(
@@ -601,6 +642,7 @@ def _decrypt_and_verify_report_for_portal(
         "shared_at": sh_at.isoformat() if sh_at else None,
         "shared_by": sh_by,
         "signature_verification": sig_ver,
+        "investigator_decision": inv_dec,
         "dossier_data": dossier_data,
         "html_dossier": html_dossier,
         "report_payload": inner_payload,
@@ -632,6 +674,132 @@ def verify_and_unlock_portal_report(
         actor=eff_actor,
         role=role,
     )
+
+
+@portal_router.post("/reports/{report_id}/submit-decision")
+def submit_portal_decision(
+    report_id: str,
+    req: SubmitPortalDecisionRequest,
+    x_adsl_role: Optional[str] = Header(None),
+    x_adsl_actor: Optional[str] = Header(None),
+):
+    """Saves Investigator Decision box into the sealed report using the SAME hashcode and notifies Ops Admin."""
+    import json
+    from datetime import datetime, timezone
+    from adsl_core.errors import ValidationError
+
+    eff_role = get_current_role("") or x_adsl_role
+    eff_actor = x_adsl_actor or get_current_actor("INVESTIGATOR")
+    role = assert_role_allowed(
+        ("investigator",),
+        role=eff_role,
+        actor=eff_actor,
+        action="SUBMIT_PORTAL_DECISION",
+        resource_type="REPORT",
+        resource_id=report_id,
+        require_explicit_role=True,
+    )
+    choice = (req.choice or "").strip().upper()
+    if choice not in ("CONFIRMED_MULE", "GENUINE_RELEASE", "NEEDS_MORE_EVIDENCE"):
+        raise ValidationError("choice must be CONFIRMED_MULE, GENUINE_RELEASE, or NEEDS_MORE_EVIDENCE")
+    reason = (req.reason or "").strip()
+    if not reason:
+        raise ValidationError("Decision reason is required")
+
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT report_id, case_id, bank_scope, version, payload, payload_sha256,
+                       signature_id, signing_key_id, shared_to_portal, shared_at, shared_by
+                FROM reports WHERE report_id = %s
+                """,
+                (report_id,),
+            )
+            row = cur.fetchone()
+    if not row:
+        raise NotFoundError(f"Report {report_id} not found")
+    rid, cid, bank_scope, ver, stored_payload, psha, sid, skid, shared, sh_at, sh_by = row
+
+    try:
+        envelope = unseal_report_payload(stored_payload, req.hashcode, expected_sha256=psha)
+    except ValueError as exc:
+        raise AuthorizationError("Invalid verification hashcode — cannot submit decision on sealed dossier.") from exc
+
+    inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
+    sig_ver = verify_report(report_id=rid, case_id=cid, report_payload=inner_payload)
+    if not sig_ver.get("valid"):
+        raise AuthorizationError("Ed25519 signature verification failed")
+
+    dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
+    short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
+    now_iso = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+    decision_obj = {
+        "choice": choice,
+        "reason": reason,
+        "reviewed_by": (req.reviewed_by or eff_actor).strip(),
+        "reviewed_at": (req.reviewed_at or now_iso).strip(),
+        "signature_ref": (req.signature_ref or f"{eff_actor} ({short_hash})").strip(),
+        "submitted_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+    }
+    html_dossier = render_dossier_html(
+        dossier_data or {"case_id": cid, "generated_at": now_iso, "status_chip_label": "Decision Submitted"},
+        short_hash=short_hash,
+        sig_verified=True,
+        investigator_decision=decision_obj,
+    )
+    updated_envelope = seal_report_payload(
+        {"report_payload": inner_payload, "html_dossier": html_dossier, "investigator_decision": decision_obj},
+        str(psha),
+        case_id=cid,
+        bank_scope=str(bank_scope or "SBI"),
+        version=int(ver or 1),
+    )
+
+    disp_map = {
+        "CONFIRMED_MULE": ("REVIEWED", "INVESTIGATOR_CONFIRMED_MULE"),
+        "GENUINE_RELEASE": ("REVIEWED", "INVESTIGATOR_GENUINE_RELEASE"),
+        "NEEDS_MORE_EVIDENCE": ("NEEDS_MORE_EVIDENCE", "INVESTIGATOR_NEEDS_EVIDENCE"),
+    }
+    new_case_st, new_disp = disp_map[choice]
+
+    with get_conn("CENTRAL") as c_conn:
+        with c_conn.cursor() as cur:
+            cur.execute(
+                "UPDATE reports SET payload = %s::jsonb, status = 'INVESTIGATOR_SUBMITTED' WHERE report_id = %s",
+                (json.dumps(updated_envelope), rid),
+            )
+            cur.execute(
+                "UPDATE cases SET status = %s, disposition = %s, updated_at = CURRENT_TIMESTAMP WHERE case_id = %s",
+                (new_case_st, new_disp, cid),
+            )
+        c_conn.commit()
+
+    try:
+        append_audit_log(
+            actor=eff_actor,
+            actor_role=role,
+            action="INVESTIGATOR_DECISION_SUBMITTED",
+            resource_type="REPORT",
+            resource_id=rid,
+            bank_scope=bank_scope or "CONSORTIUM",
+            payload={"case_id": cid, "choice": choice, "reviewed_by": decision_obj["reviewed_by"]},
+        )
+    except Exception:
+        pass
+
+    return {
+        "report_id": rid,
+        "case_id": cid,
+        "status": "INVESTIGATOR_SUBMITTED",
+        "decision_submitted": True,
+        "unlocked": True,
+        "short_hash": short_hash,
+        "signing_key_id": skid,
+        "signature_verification": sig_ver,
+        "investigator_decision": decision_obj,
+        "html_dossier": html_dossier,
+    }
 
 
 @portal_router.get("/reports/{report_id}/pdf")

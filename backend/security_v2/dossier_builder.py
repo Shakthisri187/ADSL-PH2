@@ -623,9 +623,21 @@ def build_case_dossier_data(
     }
 
 
-def render_dossier_html(dossier: Dict[str, Any], *, short_hash: str, sig_verified: bool = True) -> str:
+def render_dossier_html(
+    dossier: Dict[str, Any],
+    *,
+    short_hash: str,
+    sig_verified: bool = True,
+    investigator_decision: Optional[Dict[str, Any]] = None,
+) -> str:
     """Renders an A4 print-ready editorial HTML dossier matching the ADSL Investigator Dossier specification."""
     e = html.escape
+    inv_dec = investigator_decision or {}
+    dec_choice = str(inv_dec.get("choice") or "").strip().upper()
+    dec_reason = str(inv_dec.get("reason") or "").strip()
+    dec_by = str(inv_dec.get("reviewed_by") or dossier.get("reviewed_by") or "").strip()
+    dec_date = str(inv_dec.get("reviewed_at") or dossier.get("reviewed_at") or "").strip()
+    dec_sig = str(inv_dec.get("signature_ref") or "").strip()
     subj_bank = str(dossier.get("subject_bank") or "SBI").upper()
     subj_col = BANK_COLORS.get(subj_bank, "#1f5fbf")
     banks_str = ", ".join(dossier.get("banks_involved") or [subj_bank])
@@ -953,15 +965,15 @@ def render_dossier_html(dossier: Dict[str, Any], *, short_hash: str, sig_verifie
   <section class="decision">
     <h2>Investigator decision</h2>
     <div class="options">
-      <span><i class="box"></i>Confirmed mule activity</span>
-      <span><i class="box"></i>Genuine customer, release funds</span>
-      <span><i class="box"></i>Need more evidence</span>
+      <span><i class="box" style="{"background:#14213d;color:#fff;text-align:center;line-height:11px;font-size:11px" if dec_choice == "CONFIRMED_MULE" else ""}">{"✓" if dec_choice == "CONFIRMED_MULE" else ""}</i>Confirmed mule activity</span>
+      <span><i class="box" style="{"background:#14213d;color:#fff;text-align:center;line-height:11px;font-size:11px" if dec_choice == "GENUINE_RELEASE" else ""}">{"✓" if dec_choice == "GENUINE_RELEASE" else ""}</i>Genuine customer, release funds</span>
+      <span><i class="box" style="{"background:#14213d;color:#fff;text-align:center;line-height:11px;font-size:11px" if dec_choice == "NEEDS_MORE_EVIDENCE" else ""}">{"✓" if dec_choice == "NEEDS_MORE_EVIDENCE" else ""}</i>Need more evidence</span>
     </div>
-    <div class="muted" style="margin-bottom:12px">Reason:</div>
+    <div class="muted" style="margin-bottom:12px">Reason: <span style="color:var(--ink)">{e(dec_reason)}</span></div>
     <div class="lines">
-      <div>Reviewed by{f": {e(dossier['reviewed_by'])}" if dossier.get("reviewed_by") else ""}</div>
-      <div>Date{f": {e(dossier['reviewed_at'])}" if dossier.get("reviewed_at") else ""}</div>
-      <div>Signature</div>
+      <div>Reviewed by{f": {e(dec_by)}" if dec_by else ""}</div>
+      <div>Date{f": {e(dec_date)}" if dec_date else ""}</div>
+      <div>Signature{f": {e(dec_sig)}" if dec_sig else ""}</div>
     </div>
   </section>
 

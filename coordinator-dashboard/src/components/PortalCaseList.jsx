@@ -6,8 +6,6 @@ export function PortalCaseList({
   loading,
   error,
   selectedCaseId,
-  sharedOnly,
-  onToggleSharedOnly,
   onSelectCase,
   onRetry,
 }) {
@@ -17,29 +15,24 @@ export function PortalCaseList({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return cases.filter((c) => {
-      if (sharedOnly && !c.shared_to_portal) return false;
+      if (!c.shared_to_portal) return false;
       if (bankFilter !== 'ALL' && c.primary_bank !== bankFilter) return false;
       if (q && !c.case_id.toLowerCase().includes(q) && !String(c.subject_token || '').toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [cases, sharedOnly, bankFilter, search]);
+  }, [cases, bankFilter, search]);
 
   return (
-    <aside className="d3-col-left" aria-label="Investigation case list">
+    <aside className="d3-col-left" aria-label="Shared investigation case list">
       <div className="d3-pane-header">
         <span className="soc-section-label" style={{ marginBottom: 0 }}>
-          Cases ({filtered.length})
+          Shared Cases ({filtered.length})
         </span>
-        <button
-          type="button"
-          className={`soc-btn ${sharedOnly ? 'soc-btn--green' : ''}`}
-          onClick={() => onToggleSharedOnly?.(!sharedOnly)}
-          style={{ padding: '4px 8px', fontSize: 11 }}
-        >
-          {sharedOnly ? 'Shared Only' : 'All Cases'}
-        </button>
+        <span className="soc-chip soc-chip--green soc-mono" style={{ fontSize: 10 }}>
+          SHARED ONLY
+        </span>
       </div>
 
       <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--soc-border)', display: 'flex', gap: 6 }}>

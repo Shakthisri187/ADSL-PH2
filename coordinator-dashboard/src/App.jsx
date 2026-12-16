@@ -6,10 +6,11 @@ import { EvidenceRequestPanel } from './components/EvidenceRequestPanel.jsx';
 import { NotificationsDrawer } from './components/NotificationsDrawer.jsx';
 import { PortalCaseList } from './components/PortalCaseList.jsx';
 
+const SEEN_NOTIF_KEY = 'adsl_portal_seen_event_id';
+
 function PortalWorkspace({ session, onLogout }) {
   const role = session.role;
   const adminBank = session.bank_scope || '';
-  const [sharedOnly, setSharedOnly] = useState(false);
 
   const [portalData, setPortalData] = useState({ kpis: {}, cases: [] });
   const [casesLoading, setCasesLoading] = useState(true);
@@ -22,26 +23,34 @@ function PortalWorkspace({ session, onLogout }) {
 
   const [notifications, setNotifications] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [seenEventId, setSeenEventId] = useState(() => {
+    try {
+      return window.localStorage.getItem(SEEN_NOTIF_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
   const loadListAndNotifs = useCallback(async () => {
     try {
       const [listRes, notifRes] = await Promise.all([
-        portalApi.listCases(role, adminBank, sharedOnly),
+        portalApi.listCases(role, adminBank, true),
         portalApi.getNotifications(role, adminBank),
       ]);
       setPortalData(listRes);
       setNotifications(notifRes.notifications || []);
       setCasesErr(null);
 
-      if (!selectedCaseId && listRes.cases?.[0]?.case_id) {
-        setSelectedCaseId(listRes.cases[0].case_id);
+      const listCases = listRes.cases || [];
+      if (listCases.length > 0 && (!selectedCaseId || !listCases.some((c) => c.case_id === selectedCaseId))) {
+        setSelectedCaseId(listCases[0].case_id);
       }
     } catch (err) {
       setCasesErr(extractPortalError(err));
     } finally {
       setCasesLoading(false);
     }
-  }, [role, adminBank, sharedOnly, selectedCaseId]);
+  }, [role, adminBank, selectedCaseId]);
 
   const loadDossier = useCallback(
     async (cid) => {
@@ -77,13 +86,33 @@ function PortalWorkspace({ session, onLogout }) {
     if (selectedCaseId) loadDossier(selectedCaseId);
   }, [loadListAndNotifs, loadDossier, selectedCaseId]);
 
+  const unreadCount = useMemo(() => {
+    if (notifications.length === 0) return 0;
+    if (!seenEventId) return notifications.length;
+    const idx = notifications.findIndex((n) => n.event_id === seenEventId);
+    return idx === -1 ? notifications.length : idx;
+  }, [notifications, seenEventId]);
+
+  const handleOpenNotifications = () => {
+    setNotifOpen(true);
+    if (notifications[0]?.event_id) {
+      const latest = notifications[0].event_id;
+      setSeenEventId(latest);
+      try {
+        window.localStorage.setItem(SEEN_NOTIF_KEY, latest);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
+
   const kpis = useMemo(() => {
     const k = portalData?.kpis || {};
     return [
       {
-        label: 'Shared Dossiers',
+        label: 'Shared Cases',
         value: Number(k.shared_dossiers || 0),
-        sub: 'Sealed & shared from Ops Console',
+        sub: 'Cases shared from Ops Console',
         tone: 'green',
       },
       {
@@ -99,9 +128,9 @@ function PortalWorkspace({ session, onLogout }) {
         tone: Number(k.open_evidence_requests || 0) > 0 ? 'amber' : 'green',
       },
       {
-        label: 'Pending Reviews',
+        label: 'Pending Decisions',
         value: Number(k.pending_reviews || 0),
-        sub: 'Open consortium cases',
+        sub: 'Shared cases awaiting decision',
         tone: Number(k.pending_reviews || 0) > 0 ? 'amber' : 'green',
       },
     ];
@@ -111,15 +140,33 @@ function PortalWorkspace({ session, onLogout }) {
     <SocShell
       title="ADSL Evidence Portal"
       streamStatus={casesErr ? 'error' : 'connected'}
-      streamLabel={casesErr ? 'API ERROR' : 'READ-ONLY PORTAL'}
+      streamLabel={casesErr ? 'API ERROR' : 'INVESTIGATOR PORTAL'}
       kpis={kpis}
       rightSlot={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span className="soc-chip soc-chip--green soc-mono">
-            INVESTIGATOR &middot; READ-ONLY
+            INVESTIGATOR &middot; SHARED CASES
           </span>
-          <button type="button" className="soc-btn soc-btn--amber" onClick={() => setNotifOpen(true)}>
-            Notifications ({notifications.length})
+          <button
+            type="button"
+            className="soc-btn soc-btn--amber"
+            onClick={handleOpenNotifications}
+            style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            {unreadCount > 0 && (
+              <span
+                aria-label="New notification"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: '#ef4444',
+                  display: 'inline-block',
+                  boxShadow: '0 0 0 2px rgba(239,68,68,0.28)',
+                }}
+              />
+            )}
+            <span>Notifications ({notifications.length})</span>
           </button>
           <button type="button" className="soc-btn soc-btn--red" onClick={onLogout}>
             Sign Out
@@ -133,8 +180,6 @@ function PortalWorkspace({ session, onLogout }) {
           loading={casesLoading}
           error={casesErr}
           selectedCaseId={selectedCaseId}
-          sharedOnly={sharedOnly}
-          onToggleSharedOnly={setSharedOnly}
           onSelectCase={(cid) => setSelectedCaseId(cid)}
           onRetry={refreshAll}
         />
@@ -145,7 +190,7 @@ function PortalWorkspace({ session, onLogout }) {
           dossier={dossier}
           loading={dossierLoading}
           error={dossierErr}
-          onRefresh={() => loadDossier(selectedCaseId)}
+          onRefresh={refreshAll}
         />
 
         <EvidenceRequestPanel

@@ -223,6 +223,41 @@ def test_evidence_portal_dossier_requests_and_rbac():
         assert pdf_res.status_code == 200
         assert pdf_res.content.startswith(b"%PDF-")
 
+        # Investigator submits editable decision back to Ops Admin; Ops views it using the SAME key
+        assert client.post(
+            f"/api/portal/reports/{rep['report_id']}/submit-decision",
+            json={"hashcode": "0" * 64, "choice": "CONFIRMED_MULE", "reason": "bad key"},
+            headers=inv_hdr,
+        ).status_code == 403
+        sub = client.post(
+            f"/api/portal/reports/{rep['report_id']}/submit-decision",
+            json={
+                "hashcode": hashcode,
+                "choice": "CONFIRMED_MULE",
+                "reason": "Cross-bank rapid forwarding confirmed via portal trace.",
+                "reviewed_by": "INVESTIGATOR_01",
+                "signature_ref": "INV-SIG-01",
+            },
+            headers=inv_hdr,
+        )
+        assert sub.status_code == 200
+        sjson = sub.json()
+        assert sjson["decision_submitted"] is True
+        assert sjson["status"] == "INVESTIGATOR_SUBMITTED"
+        assert "Cross-bank rapid forwarding confirmed via portal trace." in sjson["html_dossier"]
+        assert "INV-SIG-01" in sjson["html_dossier"]
+
+        ops_back = client.post(
+            f"/api/ops/reports/{rep['report_id']}/verify-view",
+            json={"hashcode": hashcode},
+            headers=ba_hdr,
+        )
+        assert ops_back.status_code == 200
+        ob = ops_back.json()
+        assert ob["investigator_decision"]["choice"] == "CONFIRMED_MULE"
+        assert ob["investigator_decision"]["reviewed_by"] == "INVESTIGATOR_01"
+        assert "Cross-bank rapid forwarding confirmed via portal trace." in ob["html_dossier"]
+
         # Investigator asks bank-admin for more evidence -> bank-admin fulfills -> signed bundle verified in dossier
         ask = client.post(
             "/api/security/evidence-requests",
@@ -284,8 +319,8 @@ def test_evidence_portal_frontend_bundle_and_versions():
 
     with open(os.path.join(portal_dir, "src", "components", "DossierViewer.jsx"), "r", encoding="utf-8") as f:
         d_src = f.read()
-    assert "Manual Hashcode Verification Required" in d_src
     assert "Verify & Open Report" in d_src
+    assert "Investigator Decision Box" in d_src
 
 
 def test_evaluation_harness_outputs_and_notebook():

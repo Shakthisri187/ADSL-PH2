@@ -34,6 +34,7 @@ export function OpsInspectorTabs({
   onRefreshAll,
 }) {
   const [activeTab, setActiveTab] = useState('case');
+  const [caseSearch, setCaseSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionErr, setActionErr] = useState(null);
   const [actionMsg, setActionMsg] = useState(null);
@@ -306,6 +307,18 @@ export function OpsInspectorTabs({
     ...((caseDetail?.reports || []).filter((r) => r.report_id !== generatedReport?.report_id && !String(r.report_id || '').startsWith('DRFT_'))),
   ];
 
+  const filteredCasesList = casesList.filter((c) => {
+    const q = caseSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(c.case_id || '').toLowerCase().includes(q) ||
+      String(c.account_id || '').toLowerCase().includes(q) ||
+      String(c.trigger_transaction_id || '').toLowerCase().includes(q) ||
+      String(c.policy_action || '').toLowerCase().includes(q) ||
+      String(c.status || '').toLowerCase().includes(q)
+    );
+  });
+
   // Merge bank-scoped cases + reviewQueue for the Review selector so operator can review any case
   const reviewableCases = casesList.length > 0 ? casesList : reviewQueue;
   const selectedReviewCase = reviewableCases.find((c) => c.case_id === reviewCaseId) || null;
@@ -369,13 +382,30 @@ export function OpsInspectorTabs({
                 </div>
               </div>
 
-              {casesList.length === 0 ? (
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  type="text"
+                  className="soc-input soc-input--mono"
+                  placeholder="Search CASE ID, account, TX ID, or status..."
+                  value={caseSearch}
+                  onChange={(e) => setCaseSearch(e.target.value)}
+                />
+                {caseSearch && (
+                  <button type="button" className="soc-btn" onClick={() => setCaseSearch('')}>
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {filteredCasesList.length === 0 ? (
                 <div style={{ fontSize: 11.5, color: 'var(--soc-text-muted)' }}>
-                  No cases recorded yet for {bankScope}. Run a held/suspicious transaction in Simulator Console.
+                  {casesList.length === 0
+                    ? `No cases recorded yet for ${bankScope}. Run a held/suspicious transaction in Simulator Console.`
+                    : `No ${bankScope} cases matched "${caseSearch}".`}
                 </div>
               ) : (
                 <div style={{ maxHeight: 205, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {casesList.map((c) => {
+                  {filteredCasesList.map((c) => {
                     const isSelected = effectiveCaseId === c.case_id;
                     const isChecked = checkedCaseIds.includes(c.case_id);
                     return (
@@ -416,7 +446,14 @@ export function OpsInspectorTabs({
                           }}
                         >
                           <div className="soc-mono" style={{ fontSize: 11 }}>
-                            <div style={{ fontWeight: isSelected ? 700 : 500, color: 'var(--soc-text)' }}>{c.case_id}</div>
+                            <div style={{ fontWeight: isSelected ? 700 : 500, color: 'var(--soc-text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span>{c.case_id}</span>
+                              {c.has_investigator_decision && (
+                                <span style={{ fontSize: 9.5, padding: '1px 5px', borderRadius: 4, background: 'var(--soc-green-bg)', color: 'var(--soc-green)', border: '1px solid var(--soc-green-border)' }}>
+                                  DECISION RETURNED
+                                </span>
+                              )}
+                            </div>
                             <div style={{ fontSize: 10, color: 'var(--soc-text-muted)' }}>
                               {c.account_id || c.primary_bank} &middot; INR {Number(c.impact_amount || 0).toLocaleString()} &middot; {c.status}
                             </div>
@@ -796,6 +833,20 @@ export function OpsInspectorTabs({
                     </button>
                   </div>
                 </div>
+                {viewedReport.investigator_decision && (
+                  <div style={{ padding: '8px 10px', background: 'var(--soc-bg)', border: '1px solid var(--soc-green-border)', borderRadius: 'var(--soc-radius-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div className="d2-kv-row soc-mono" style={{ fontSize: 11 }}>
+                      <span style={{ color: 'var(--soc-green)', fontWeight: 700 }}>
+                        INVESTIGATOR DECISION RETURNED: {viewedReport.investigator_decision.choice}
+                      </span>
+                      <span style={{ color: 'var(--soc-text-muted)' }}>{viewedReport.investigator_decision.reviewed_at}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--soc-text)' }}>{viewedReport.investigator_decision.reason}</div>
+                    <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-secondary)' }}>
+                      Reviewed by: {viewedReport.investigator_decision.reviewed_by} &middot; Sig: {viewedReport.investigator_decision.signature_ref}
+                    </div>
+                  </div>
+                )}
                 <iframe
                   ref={previewIframeRef}
                   title={`Ops Dossier Preview ${viewedReport.report_id}`}
@@ -821,7 +872,10 @@ export function OpsInspectorTabs({
                   <div key={rep.report_id} className="d2-box">
                     <div className="d2-kv-row">
                       <span className="soc-mono" style={{ fontWeight: 600 }}>{rep.report_id}</span>
-                      <ActionChip action={rep.shared_to_portal || rep.status === 'SHARED' ? 'SETTLED' : 'WATCH'} label={rep.status} />
+                      <ActionChip
+                        action={rep.decision_returned || rep.status === 'INVESTIGATOR_SUBMITTED' || rep.shared_to_portal || rep.status === 'SHARED' ? 'SETTLED' : 'WATCH'}
+                        label={rep.decision_returned || rep.status === 'INVESTIGATOR_SUBMITTED' ? 'DECISION RETURNED' : rep.status}
+                      />
                     </div>
                     <div className="soc-mono" style={{ fontSize: 10.5, color: 'var(--soc-text-muted)', wordBreak: 'break-all' }}>
                       sig={sigId || 'UNSIGNED'} &middot; hash={shortH}

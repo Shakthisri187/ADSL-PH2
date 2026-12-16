@@ -84,6 +84,34 @@ def _resolve_token_map() -> Dict[str, Dict[str, Any]]:
     return mapping
 
 
+def _next_sequential_case_id(c_conn) -> str:
+    """Generates clean sequential case IDs: CASE 1, CASE 2, ..."""
+    import re
+    with c_conn.cursor() as cur:
+        cur.execute("SELECT case_id FROM cases WHERE case_id ~ '^CASE [0-9]+$'")
+        nums = []
+        for (cid,) in cur.fetchall():
+            m = re.match(r"^CASE (\d+)$", str(cid))
+            if m:
+                nums.append(int(m.group(1)))
+    return f"CASE {(max(nums) + 1) if nums else 1}"
+
+
+def _next_report_id_for_case(c_conn, case_id: str) -> str:
+    """Generates clean report IDs matching the case: CASE1_REP (or CASE1_REP_2, ...)."""
+    import re
+    base = re.sub(r"\s+", "", str(case_id or "CASE")).upper() + "_REP"
+    with c_conn.cursor() as cur:
+        cur.execute("SELECT report_id FROM reports WHERE report_id = %s OR report_id LIKE %s", (base, f"{base}_%"))
+        existing = {str(r[0]) for r in cur.fetchall()}
+    if base not in existing:
+        return base
+    idx = 2
+    while f"{base}_{idx}" in existing:
+        idx += 1
+    return f"{base}_{idx}"
+
+
 def _sync_cases_from_held_decisions(c_conn, token_meta: Dict[str, Dict[str, Any]]) -> None:
     """Ensures held/suspicious live simulator decisions whose accounts exist have corresponding CENTRAL.cases rows."""
     from learning_review.review_service import compute_priority_metrics
@@ -110,7 +138,7 @@ def _sync_cases_from_held_decisions(c_conn, token_meta: Dict[str, Dict[str, Any]
             if not s_meta:
                 continue
             r_meta = token_meta.get(str(rt), {})
-            cid = f"CASE_{tid}"
+            cid = _next_sequential_case_id(c_conn)
             metrics = compute_priority_metrics(
                 meta_prob=float(mprob or 0.5),
                 conformal_label=str(clab or "UNCERTAIN"),
@@ -499,6 +527,15 @@ def get_ops_overview(
     max_ts = max(timestamps) if timestamps else 0
 
     undirected = G.to_undirected()
+    decision_returned_cases: set[str] = set()
+    try:
+        with get_conn("CENTRAL") as c_conn2:
+            with c_conn2.cursor() as dcur:
+                dcur.execute("SELECT DISTINCT case_id FROM reports WHERE status = 'INVESTIGATOR_SUBMITTED'")
+                decision_returned_cases = {str(x[0]) for x in dcur.fetchall()}
+    except Exception:
+        pass
+
     cases_list: List[Dict[str, Any]] = []
     for r in cases_rows:
         cid, stok, p_bank, trig_tx, cst, disp, pact, clab, prole, imp_amt, unc, prio, ev_raw, u_at = r
@@ -530,6 +567,7 @@ def get_ops_overview(
                 "priority_score": round(float(prio or 0.0), 4),
                 "updated_at": u_at.isoformat() if hasattr(u_at, "isoformat") else str(u_at),
                 "subgraph_tokens": sorted(comp_nodes),
+                "has_investigator_decision": str(cid) in decision_returned_cases,
             }
         )
 
@@ -706,15 +744,16 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                 cur.execute(
                     """
                     SELECT report_id, status, signature_id, signing_key_id, payload_sha256,
-                           model_version_hashes, shared_to_portal, shared_at, created_at
+                           model_version_hashes, shared_to_portal, shared_at, created_at,
+                           (payload ? 'investigator_decision') AS has_inv_dec
                     FROM reports
-                    WHERE case_id = %s
+                    WHERE case_id = %s AND report_id NOT LIKE 'DRFT_%%'
                     ORDER BY created_at DESC
                     LIMIT 10
                     """,
                     (case_row[0],),
                 )
-                for rid, rst, sid, skid, psha, mvh, shared, sh_at, cat in cur.fetchall():
+                for rid, rst, sid, skid, psha, mvh, shared, sh_at, cat, has_inv_dec in cur.fetchall():
                     reports.append(
                         {
                             "report_id": rid,
@@ -726,6 +765,7 @@ def get_ops_case_detail(subject_key: str, bank_hint: Optional[str] = Query(None)
                             "shared_to_portal": bool(shared),
                             "shared_at": sh_at.isoformat() if sh_at else None,
                             "created_at": cat.isoformat() if cat else None,
+                            "decision_returned": bool(has_inv_dec or rst == "INVESTIGATOR_SUBMITTED"),
                         }
                     )
                 cur.execute(
@@ -935,12 +975,12 @@ def generate_and_sign_ops_report(
 
     detail = get_ops_case_detail(lookup_key, bank_hint=req.bank)
     case_obj = detail.get("case")
-    eff_case_id = (case_obj or {}).get("case_id") or f"CASE_OPS_{uuid.uuid4().hex[:8].upper()}"
-    eff_tok = detail.get("subject_token") or tokenize_account(detail["bank"], detail.get("account_id") or eff_case_id)
+    eff_tok = detail.get("subject_token") or tokenize_account(detail["bank"], detail.get("account_id") or lookup_key)
     eff_bank = detail["bank"]
 
-    if not case_obj:
-        with get_conn("CENTRAL") as c_conn:
+    with get_conn("CENTRAL") as c_conn:
+        eff_case_id = (case_obj or {}).get("case_id") or _next_sequential_case_id(c_conn)
+        if not case_obj:
             with c_conn.cursor() as cur:
                 cur.execute(
                     """
@@ -951,8 +991,7 @@ def generate_and_sign_ops_report(
                     (eff_case_id, eff_tok, eff_bank, req.transaction_id, json.dumps({"sender_account_id": detail.get("account_id")})),
                 )
             c_conn.commit()
-
-    report_id = f"REPV2_{uuid.uuid4().hex[:10].upper()}"
+        report_id = _next_report_id_for_case(c_conn, eff_case_id)
     gen_ts = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
     dossier_data = build_case_dossier_data(
         case_id=eff_case_id,
@@ -1060,10 +1099,11 @@ def verify_and_view_ops_report(
     inner_payload = envelope.get("report_payload") if isinstance(envelope, dict) and "report_payload" in envelope else envelope
     sig_ver = verify_report(report_id=rid, case_id=cid, report_payload=inner_payload)
     dossier_data = (inner_payload or {}).get("dossier_data") if isinstance(inner_payload, dict) else None
+    inv_dec = envelope.get("investigator_decision") if isinstance(envelope, dict) else None
     short_hash = f"{psha[:4]}…{psha[-4:]}" if psha else ""
     html_dossier = envelope.get("html_dossier") if isinstance(envelope, dict) else None
-    if not html_dossier and dossier_data:
-        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=bool(sig_ver.get("valid")))
+    if dossier_data and (not html_dossier or inv_dec):
+        html_dossier = render_dossier_html(dossier_data, short_hash=short_hash, sig_verified=bool(sig_ver.get("valid")), investigator_decision=inv_dec)
 
     return {
         "report_id": rid,
@@ -1076,6 +1116,7 @@ def verify_and_view_ops_report(
         "shared_to_portal": bool(shared),
         "shared_at": sh_at.isoformat() if sh_at else None,
         "signature_verification": sig_ver,
+        "investigator_decision": inv_dec,
         "dossier_data": dossier_data,
         "html_dossier": html_dossier,
     }
